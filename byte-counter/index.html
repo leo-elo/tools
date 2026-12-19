@@ -4,7 +4,7 @@
 <title>Taper Byte Counter</title>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <meta name=color-scheme content="light dark">
-<link rel=stylesheet href="eff.css?v=8">
+<link rel=stylesheet href="eff.css?v=9">
 <meta name=description content="Counts the bytes of a Taper work, whole and poem code only, and lists ways to make the code smaller.">
 <h1>Taper Byte Counter</h1>
 <noscript><p><strong>To use this tool, please enable JavaScript and reload the page.</strong></noscript>
@@ -104,7 +104,7 @@ and include details about the model(s) and processes used.)
 <p id=crlf class=note hidden></p>
 
 <details id=save-box open>
-	<summary>Byte-saving opportunities</summary>
+	<summary>Code Minification Opportunities</summary>
 	<p id=save-scope class=note></p>
 	<div class=scroll><table id=save>
 		<thead><tr><th scope=col>Opportunity</th><th scope=col class=n>Found</th><th scope=col class=n>Saves up to</th><th scope=col>Where / how</th></tr></thead>
@@ -112,13 +112,6 @@ and include details about the model(s) and processes used.)
 	</table></div>
 	<p id=save-none class=note hidden>Nothing found to shorten.</p>
 	<p class=note>These are estimates to point you at places worth a look, not changes to make blindly. Some overlap (renaming an id also shortens <code>getElementById</code> calls), and some can change how a work behaves or looks: check each one by running the work after the change.</p>
-</details>
-
-<details id=w3c-box open>
-	<summary>W3C validation</summary>
-	<p class=note>Checks the whole text (template and poem code) with the W3C’s <a href=https://validator.w3.org/nu/>Nu Html Checker</a>, which also checks CSS inside <code>&lt;style></code> and <code>style</code> attributes. Clicking the button sends the text to validator.w3.org; nothing is sent until you click.</p>
-	<p><button id=w3c-run type=button>Check with the W3C validator</button> <span id=w3c-status class=note role=status aria-live=polite></span></p>
-	<div id=w3c-results hidden></div>
 </details>
 
 <details id=multi-box>
@@ -131,6 +124,13 @@ and include details about the model(s) and processes used.)
 	<p id=multi-more class=note hidden></p>
 </details>
 
+<details id=w3c-box open>
+	<summary>W3C validation</summary>
+	<p class=note>Checks the whole text (template and poem code) with the W3C’s <a href=https://validator.w3.org/nu/>Nu Html Checker</a>, which also checks CSS inside <code>&lt;style></code> and <code>style</code> attributes. Clicking the button sends the text to validator.w3.org; nothing is sent until you click.</p>
+	<p><button id=w3c-run type=button>Check with the W3C validator</button> <span id=w3c-status class=note role=status aria-live=polite></span></p>
+	<div id=w3c-results hidden></div>
+</details>
+
 <p id=footer>Based on the byte counter by <a href=https://mathiasbynens.be/>Mathias Bynens</a> (<a href=https://github.com/mathiasbynens/mothereff.in>original on GitHub</a>, MIT license).<br>
 Developed for Taper by <a href=https://leonardoflores.net/>Leonardo Flores</a> — <a href=https://github.com/leo-elo/tools>source on GitHub</a> — <a href=https://github.com/leo-elo/tools#taper-byte-counter-byte-counter>How it works</a> — <a href=../LICENSE.txt>MIT License</a>.</p>
-<script src="eff.js?v=8"></script>
+<script src="eff.js?v=9"></script>
