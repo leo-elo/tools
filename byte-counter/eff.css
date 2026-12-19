@@ -1,31 +1,17 @@
 :root {
-	--bg: #fff;
-	--page: #c4c4c4;
-	--fg: #222;
-	--muted: #666;
-	--field: #eee;
-	--line: #aaa;
-	--link: #333;
-	--ok-bg: #90ee90;
-	--ok-line: green;
-	--bad-bg: #ffb3b3;
-	--bad-line: #b00;
-}
-
-@media (prefers-color-scheme: dark) {
-	:root {
-		--bg: #1c1c1e;
-		--page: #000;
-		--fg: #e6e6e6;
-		--muted: #a0a0a0;
-		--field: #2a2a2d;
-		--line: #555;
-		--link: #e6e6e6;
-		--ok-bg: #1f5a2a;
-		--ok-line: #5fd36f;
-		--bad-bg: #6b1f1f;
-		--bad-line: #ff7a7a;
-		}
+	/* Taper's colors (taper.badquar.to): red page, black panel, grey text, white links, red headings */
+	--red: #e00;
+	--bg: #000;
+	--fg: #bbb;
+	--bright: #fff;
+	--muted: #999;
+	--field: #161616;
+	--line: #444;
+	--link: #fff;
+	--ok-bg: #000;
+	--ok-line: #bbb;
+	--bad-bg: #e00;
+	--bad-line: #e00;
 }
 
 html, textarea, input, button {
@@ -33,18 +19,22 @@ html, textarea, input, button {
 }
 
 html {
-	background: var(--bg);
+	background: var(--red);
 	color: var(--fg);
 }
 
 body {
 	max-width: 40em;
-	padding: 0 1em;
+	margin: .5em;
+	padding: 0 1em 1em;
+	background: var(--bg);
 }
 
 h1 {
 	text-align: center;
-	font-size: 1.3em;
+	color: var(--red);
+	font-weight: normal;
+	font-size: 1.5em;
 	margin: 0 0 .5em;
 	padding-top: 1em;
 }
@@ -57,9 +47,9 @@ a {
 }
 
 a:hover, a:focus {
-	color: #fff;
-	border-color: #036;
-	background: #36c;
+	color: var(--bright);
+	border-color: var(--red);
+	background: var(--red);
 }
 
 textarea, code, .char {
@@ -77,7 +67,7 @@ code {
 }
 
 #drop.over textarea {
-	outline: 3px dashed #36c;
+	outline: 3px dashed var(--red);
 }
 
 .hint, .note {
@@ -114,10 +104,11 @@ strong {
 	border: 3px double var(--ok-line);
 	background: var(--ok-bg);
 	font-size: 1.1em;
+	color: var(--bright);
 }
 
 strong.over {
-	border-color: var(--bad-line);
+	border-color: var(--bright);
 	background: var(--bad-bg);
 }
 
@@ -184,6 +175,7 @@ details {
 
 summary {
 	font-weight: bold;
+	color: var(--bright);
 	cursor: pointer;
 }
 
@@ -235,6 +227,7 @@ button:disabled {
 
 .w3c-summary {
 	font-weight: bold;
+	color: var(--bright);
 	color: var(--bad-line);
 }
 
@@ -269,6 +262,7 @@ button:disabled {
 	border-radius: .2em;
 	margin-right: .2em;
 	background: var(--bad-bg);
+	color: var(--bright);
 }
 
 .warning .w3c-kind, .note .w3c-kind {
@@ -303,17 +297,11 @@ mark {
 
 	html {
 		font-size: 1.2em;
-		background: var(--page);
-		height: 100%;
 	}
 
 	body {
-		margin: 0 auto;
+		margin: 2em auto;
 		padding: 0 2em 1em;
-		min-height: 100%;
-		background: var(--bg);
-		border: solid var(--line);
-		border-width: 0 1px;
 	}
 
 }
