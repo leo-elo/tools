@@ -1,39 +1,39 @@
 <!DOCTYPE html>
 <html lang=en>
 <meta charset=utf-8>
-<title>UTF-8 string length & byte counter</title>
+<title>Taper Byte Counter</title>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <meta name=color-scheme content="light dark">
-<link rel=stylesheet href="eff.css?v=3">
-<meta name=description content="An on-the-fly UTF-8 byte counter, with a mode for Taper poems.">
-<h1>UTF-8 string length & byte counter</h1>
+<link rel=stylesheet href="eff.css?v=5">
+<meta name=description content="Counts the bytes of a Taper work, whole and poem code only, and lists ways to make the code smaller.">
+<h1>Taper Byte Counter</h1>
 <noscript><p><strong>To use this tool, please enable JavaScript and reload the page.</strong></noscript>
 
-<form id=controls onsubmit="return false">
-	<fieldset>
-		<legend>Count</legend>
-		<label><input type=radio name=mode value=text checked> All text</label>
-		<label><input type=radio name=mode value=taper> Taper poem code only</label>
-	</fieldset>
-	<label>Limit <input id=limit type=number min=1 step=1 value=2048 inputmode=numeric> bytes</label>
-	<label class=button>Open a file… <input id=file type=file accept=".html,.htm,.txt,.js,.css,text/*"></label>
-</form>
-
 <div id=drop>
-	<label for=text>Text to count <span class=hint>(type or paste text or a page address, or drop a file here)</span></label>
-	<textarea id=text spellcheck=false autofocus>i ♥ u</textarea>
+	<label for=text>Text to count:</label> <span class=hint>(type/paste text or URL, drop a file below, or <a href=# id=open>open a file</a>)</span>
+	<input id=file type=file accept=".html,.htm,.txt,.js,.css,text/*" hidden>
+	<textarea id=text spellcheck=false autofocus>I ❤️ Taper</textarea>
 </div>
 
-<div id=result>
-	<p id=summary role=status aria-live=polite>That’s <strong id=characters>5 characters</strong>, totaling <strong id=bytes>7 bytes</strong>.</p>
-	<div id=meter aria-hidden=true><div id=fill></div></div>
-	<p id=remaining role=status aria-live=polite></p>
-	<p id=fetched class=note role=status aria-live=polite hidden></p>
-	<p id=source class=note hidden></p>
-	<p id=crlf class=note hidden></p>
+<div id=result role=status aria-live=polite>
+	<p class=count>Total: <strong id=total>13 bytes</strong> <span id=total-chars class=note></span></p>
+	<p class=count>Taper poem code: <strong id=taper class=none>no Taper header found</strong> <span id=taper-chars class=note></span></p>
 </div>
+<p id=fetched class=note role=status aria-live=polite hidden></p>
+<p id=crlf class=note hidden></p>
 
-<details id=multi-box open>
+<details id=save-box open>
+	<summary>Byte-saving opportunities</summary>
+	<p id=save-scope class=note></p>
+	<div class=scroll><table id=save>
+		<thead><tr><th scope=col>Opportunity</th><th scope=col class=n>Found</th><th scope=col class=n>Saves up to</th><th scope=col>Where / how</th></tr></thead>
+		<tbody></tbody>
+	</table></div>
+	<p id=save-none class=note hidden>Nothing found to shorten.</p>
+	<p class=note>These are estimates to point you at places worth a look, not changes to make blindly. Some overlap (renaming an id also shortens <code>getElementById</code> calls), and some can change how a work behaves or looks: check each one by running the work after the change.</p>
+</details>
+
+<details id=multi-box>
 	<summary>Characters that use more than one byte</summary>
 	<p id=multi-none class=note>None: every character is 1 byte.</p>
 	<div class=scroll><table id=multi hidden>
@@ -43,15 +43,6 @@
 	<p id=multi-more class=note hidden></p>
 </details>
 
-<details id=ws-box open>
-	<summary>Whitespace</summary>
-	<div class=scroll><table id=ws>
-		<thead><tr><th scope=col>Kind</th><th scope=col class=n>Bytes</th></tr></thead>
-		<tbody></tbody>
-	</table></div>
-	<p id=ws-save class=note></p>
-</details>
-
-<p id=tip>Pro tip: add <code>https://leo-elo.github.io/tools/byte-counter/#<var>%s</var></code> to the custom search engines / location bar shortcuts in your browser of choice, then type <code>len <var>some string</var></code> in the address bar. <a href=#%E2%82%AC id=permalink>Link to this text</a></p>
-<p id=footer>Based on the byte counter by <a href=https://mathiasbynens.be/>Mathias Bynens</a> (<a href=https://github.com/mathiasbynens/mothereff.in>original on GitHub</a>, MIT license).</p>
-<script src="eff.js?v=3"></script>
+<p id=footer>Based on the byte counter by <a href=https://mathiasbynens.be/>Mathias Bynens</a> (<a href=https://github.com/mathiasbynens/mothereff.in>original on GitHub</a>, MIT license).<br>
+Developed for Taper by <a href=https://leonardoflores.net/>Leonardo Flores</a> — <a href=https://github.com/leo-elo/tools>source on GitHub</a> — <a href=../LICENSE.txt>MIT License</a>.</p>
+<script src="eff.js?v=5"></script>
