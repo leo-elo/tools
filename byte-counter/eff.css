@@ -1,5 +1,42 @@
-html, textarea {
+:root {
+	--bg: #fff;
+	--page: #c4c4c4;
+	--fg: #222;
+	--muted: #666;
+	--field: #eee;
+	--line: #aaa;
+	--link: #333;
+	--ok-bg: #90ee90;
+	--ok-line: green;
+	--bad-bg: #ffb3b3;
+	--bad-line: #b00;
+	--meter: #ddd;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #1c1c1e;
+		--page: #000;
+		--fg: #e6e6e6;
+		--muted: #a0a0a0;
+		--field: #2a2a2d;
+		--line: #555;
+		--link: #e6e6e6;
+		--ok-bg: #1f5a2a;
+		--ok-line: #5fd36f;
+		--bad-bg: #6b1f1f;
+		--bad-line: #ff7a7a;
+		--meter: #3a3a3d;
+	}
+}
+
+html, textarea, input, button {
 	font: 1em/1.6 sans-serif;
+}
+
+html {
+	background: var(--bg);
+	color: var(--fg);
 }
 
 body {
@@ -15,9 +52,9 @@ h1 {
 }
 
 a {
-	color: #333;
+	color: var(--link);
 	text-decoration: none;
-	border-bottom: 1px solid #aaa;
+	border-bottom: 1px solid var(--line);
 	padding: .1em .2em;
 }
 
@@ -27,15 +64,179 @@ a:hover, a:focus {
 	background: #36c;
 }
 
-#permalink, textarea, code {
+#permalink, textarea, code, .char {
 	font-family: Monaco, Consolas, monospace;
 }
 
 code {
 	font-size: .9em;
-	white-space: pre;
 	white-space: pre-wrap;
 	word-wrap: break-word;
+}
+
+#controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .5em 1.5em;
+	align-items: center;
+}
+
+fieldset {
+	border: 0;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: .2em 1em;
+	align-items: center;
+}
+
+legend {
+	float: left;
+	margin-right: .5em;
+	font-weight: bold;
+}
+
+#limit {
+	width: 5.5em;
+	background: var(--field);
+	color: var(--fg);
+	border: 1px solid var(--line);
+	padding: .1em .3em;
+}
+
+.button {
+	border: 1px solid var(--line);
+	padding: .15em .7em;
+	border-radius: .3em;
+	cursor: pointer;
+	background: var(--field);
+}
+
+.button input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+
+.button:focus-within {
+	outline: 2px solid #36c;
+}
+
+#drop {
+	margin-top: 1em;
+}
+
+#drop.over textarea {
+	outline: 3px dashed #36c;
+}
+
+.hint, .note {
+	color: var(--muted);
+	font-size: .9em;
+}
+
+textarea {
+	background: var(--field);
+	color: var(--fg);
+	border: 3px double grey;
+	width: 100%;
+	box-sizing: border-box;
+	display: block;
+	margin: .3em 0 .5em;
+	padding: .7em;
+	resize: vertical;
+	min-height: 10em;
+	tab-size: 4;
+}
+
+#summary {
+	font-size: 1.15em;
+}
+
+strong {
+	display: inline-block;
+	padding: .2em .5em;
+	border: 3px double var(--ok-line);
+	background: var(--ok-bg);
+	font-size: 1.1em;
+}
+
+.over strong#bytes {
+	border-color: var(--bad-line);
+	background: var(--bad-bg);
+}
+
+#meter {
+	height: .8em;
+	background: var(--meter);
+	border-radius: .4em;
+	overflow: hidden;
+}
+
+#fill {
+	height: 100%;
+	width: 0;
+	background: var(--ok-line);
+	transition: width .2s;
+}
+
+.over #fill {
+	background: var(--bad-line);
+}
+
+#remaining {
+	margin: .3em 0 0;
+	font-weight: bold;
+	color: var(--ok-line);
+}
+
+.over #remaining {
+	color: var(--bad-line);
+}
+
+details {
+	margin: 1.2em 0;
+	border-top: 1px solid var(--line);
+	padding-top: .6em;
+}
+
+summary {
+	font-weight: bold;
+	cursor: pointer;
+}
+
+.scroll {
+	overflow-x: auto;
+}
+
+table {
+	border-collapse: collapse;
+	margin-top: .5em;
+	font-size: .95em;
+}
+
+th, td {
+	text-align: left;
+	padding: .15em .8em .15em 0;
+	border-bottom: 1px solid var(--line);
+	vertical-align: top;
+}
+
+td.n, th.n {
+	text-align: right;
+}
+
+.char {
+	font-size: 1.2em;
+}
+
+.invisible {
+	color: var(--muted);
+	font-style: italic;
+	font-size: .9em;
+	font-family: sans-serif;
 }
 
 #footer {
@@ -43,40 +244,20 @@ code {
 	text-align: center;
 }
 
-textarea {
-	background: #eee;
-	border: 3px double grey;
-	width: 100%;
-	-moz-box-sizing: border-box;
-	-webkit-box-sizing: border-box;
-	box-sizing: border-box;
-	display: block;
-	margin: 1em 0 .5em;
-	padding: .7em;
-	resize: vertical;
-	min-height: 10em;
-}
-
-strong {
-	padding: .5em;
-	border: 3px double green;
-	background: #90ee90;
-}
-
 @media (min-width: 42em) {
 
 	html {
 		font-size: 1.2em;
-		background: #c4c4c4;
+		background: var(--page);
 		height: 100%;
 	}
 
 	body {
 		margin: 0 auto;
-		padding: 0 2em;
+		padding: 0 2em 1em;
 		min-height: 100%;
-		background: #fff;
-		border: solid #aaa;
+		background: var(--bg);
+		border: solid var(--line);
 		border-width: 0 1px;
 	}
 

@@ -3,13 +3,54 @@
 <meta charset=utf-8>
 <title>UTF-8 string length & byte counter</title>
 <meta name=viewport content="width=device-width,initial-scale=1">
+<meta name=color-scheme content="light dark">
 <link rel=stylesheet href=eff.css>
-<meta name=description content="An on-the-fly UTF-8 byte counter.">
+<meta name=description content="An on-the-fly UTF-8 byte counter, with a mode for Taper poems.">
 <h1>UTF-8 string length & byte counter</h1>
-<noscript><strong>To use this tool, please <a href=http://enable-javascript.com/>enable JavaScript</a> and reload the page.</strong></noscript>
-<p><textarea autofocus>i ♥ u</textarea>
-<p>That’s <strong id=characters>5 characters</strong>, totaling <strong id=bytes>7 bytes</strong>. <a href=#%E2%82%AC id=permalink>#</a>
-<p>Pro tip: add <code>https://leo-elo.github.io/tools/byte-counter/#<var>%s</var></code> to the custom search engines / location bar shortcuts in your browser of choice. Whenever I want to check string length / byte count, I just enter <code>len <var>some string</var></code> in my address bar.
-<p id=footer>Made by <a href=https://mathiasbynens.be/>@mathias</a> — <a href=https://mths.be/utf8js>powered by utf8.js</a> — <a href=https://github.com/mathiasbynens/mothereff.in>original on GitHub</a> (MIT license)</p>
-<script src=vendor/utf8.js></script>
+<noscript><p><strong>To use this tool, please enable JavaScript and reload the page.</strong></noscript>
+
+<form id=controls onsubmit="return false">
+	<fieldset>
+		<legend>Count</legend>
+		<label><input type=radio name=mode value=text checked> All text</label>
+		<label><input type=radio name=mode value=taper> Taper poem code only</label>
+	</fieldset>
+	<label>Limit <input id=limit type=number min=1 step=1 value=2048 inputmode=numeric> bytes</label>
+	<label class=button>Open a file… <input id=file type=file accept=".html,.htm,.txt,.js,.css,text/*"></label>
+</form>
+
+<div id=drop>
+	<label for=text>Text to count <span class=hint>(type, paste, or drop a file here)</span></label>
+	<textarea id=text spellcheck=false autofocus>i ♥ u</textarea>
+</div>
+
+<div id=result>
+	<p id=summary role=status aria-live=polite>That’s <strong id=characters>5 characters</strong>, totaling <strong id=bytes>7 bytes</strong>.</p>
+	<div id=meter aria-hidden=true><div id=fill></div></div>
+	<p id=remaining role=status aria-live=polite></p>
+	<p id=source class=note hidden></p>
+	<p id=crlf class=note hidden></p>
+</div>
+
+<details id=multi-box open>
+	<summary>Characters that use more than one byte</summary>
+	<p id=multi-none class=note>None: every character is 1 byte.</p>
+	<div class=scroll><table id=multi hidden>
+		<thead><tr><th scope=col>Character</th><th scope=col>Code point</th><th scope=col class=n>Bytes each</th><th scope=col class=n>Times</th><th scope=col class=n>Total</th></tr></thead>
+		<tbody></tbody>
+	</table></div>
+	<p id=multi-more class=note hidden></p>
+</details>
+
+<details id=ws-box open>
+	<summary>Whitespace</summary>
+	<div class=scroll><table id=ws>
+		<thead><tr><th scope=col>Kind</th><th scope=col class=n>Bytes</th></tr></thead>
+		<tbody></tbody>
+	</table></div>
+	<p id=ws-save class=note></p>
+</details>
+
+<p id=tip>Pro tip: add <code>https://leo-elo.github.io/tools/byte-counter/#<var>%s</var></code> to the custom search engines / location bar shortcuts in your browser of choice, then type <code>len <var>some string</var></code> in the address bar. <a href=#%E2%82%AC id=permalink>Link to this text</a></p>
+<p id=footer>Based on the byte counter by <a href=https://mathiasbynens.be/>Mathias Bynens</a> (<a href=https://github.com/mathiasbynens/mothereff.in>original on GitHub</a>, MIT license).</p>
 <script src=eff.js></script>
