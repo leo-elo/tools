@@ -4,7 +4,7 @@
 <title>Taper Byte Counter</title>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <meta name=color-scheme content="light dark">
-<link rel=stylesheet href="eff.css?v=5">
+<link rel=stylesheet href="eff.css?v=6">
 <meta name=description content="Counts the bytes of a Taper work, whole and poem code only, and lists ways to make the code smaller.">
 <h1>Taper Byte Counter</h1>
 <noscript><p><strong>To use this tool, please enable JavaScript and reload the page.</strong></noscript>
@@ -12,12 +12,83 @@
 <div id=drop>
 	<label for=text>Text to count:</label> <span class=hint>(type/paste text or URL, drop a file below, or <a href=# id=open>open a file</a>)</span>
 	<input id=file type=file accept=".html,.htm,.txt,.js,.css,text/*" hidden>
-	<textarea id=text spellcheck=false autofocus>I ❤️ Taper</textarea>
+	<textarea id=text spellcheck=false autofocus>
+&lt;!DOCTYPE html>
+&lt;html>
+&lt;head>
+	&lt;meta charset="utf-8">
+	&lt;title>Title (Taper #18)&lt;/title>
+
+&lt;!-- “Title” Copyright (C) 2027 Author
+
+Copying and distribution of this file, with or without modification,
+are permitted in any medium without royalty provided the copyright 
+notice and this notice are preserved. This file is offered as-is,
+without any warranty.
+
+This is from Taper #18: TITLE TBD, Spring 2027:
+
+https://taperzine.org/18/title_of_your_work.html
+
+*** BEGIN TEMPLATE INSTRUCTIONS ***
+* All poem code goes between the closing header and closing body
+tags below, and must not exceed 2KB (2048 bytes).
+* Insert your poem title, creative statement, process statement, and 
+artist bio in the designated areas below, wrapped to 72 characters.
+* Without removing any template punctuation, insert your author name,
+poem title, and poem filename throughout the template, making sure your
+text, capitalization, and punctuation is consistent across the file.
+* Do not modify the template in any other way.
+*** END TEMPLATE INSTRUCTIONS ***
+
+
+*** POEM TITLE ***
+
+
+*** CREATIVE STATEMENT ***
+(Include attribution if your piece involves remixes of or references 
+to past published works.)
+
+
+*** PROCESS STATEMENT ***
+(If you used AI to create your work, please describe your usage here 
+and include details about the model(s) and processes used.)
+
+
+*** ARTIST BIO (UP TO 150 WORDS) ***
+
+
+
+-->
+
+&lt;style>
+	body { margin:0 ; overflow:hidden }
+	a { color:#00f ; text-decoration:none }
+	header { margin:0 ; padding:0 ; background-color:#fff ; color:#000 ; position:relative ; z-index:1000 }
+	header > h1 { margin:0 ; font-size:12px ; font-family:monospace ; border-bottom:1px #000 solid ; padding:5px 10px ; line-height:17px }
+&lt;/style>
+&lt;/head>
+&lt;body>
+&lt;header id=nav>
+	&lt;h1>
+		&lt;a href="prev.html">⬅&lt;/a>&amp;nbsp;
+		&lt;a href="index.html">Taper #18:
+		TBD&lt;/a>, Spring 2027&amp;nbsp;
+		&lt;a href="next.html">⮕&lt;/a>&lt;br>
+		&lt;a href="title_of_your_work.html">“Title”&lt;/a> by
+		&lt;a href="about.html#authorlastname">Author&lt;/a>
+	&lt;/h1>
+&lt;/header>
+
+&lt;!-- INSERT POEM CODE HERE: UP TO 2048 BYTES -->
+
+&lt;/body>
+&lt;/html></textarea>
 </div>
 
 <div id=result role=status aria-live=polite>
-	<p class=count>Total: <strong id=total>13 bytes</strong> <span id=total-chars class=note></span></p>
-	<p class=count>Taper poem code: <strong id=taper class=none>no Taper header found</strong> <span id=taper-chars class=note></span></p>
+	<p class=count>Total: <strong id=total></strong> <span id=total-chars class=note></span></p>
+	<p class=count>Taper poem code: <strong id=taper></strong> <span id=taper-chars class=note></span></p>
 </div>
 <p id=fetched class=note role=status aria-live=polite hidden></p>
 <p id=crlf class=note hidden></p>
@@ -45,4 +116,4 @@
 
 <p id=footer>Based on the byte counter by <a href=https://mathiasbynens.be/>Mathias Bynens</a> (<a href=https://github.com/mathiasbynens/mothereff.in>original on GitHub</a>, MIT license).<br>
 Developed for Taper by <a href=https://leonardoflores.net/>Leonardo Flores</a> — <a href=https://github.com/leo-elo/tools>source on GitHub</a> — <a href=../LICENSE.txt>MIT License</a>.</p>
-<script src="eff.js?v=5"></script>
+<script src="eff.js?v=6"></script>
