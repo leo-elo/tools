@@ -305,3 +305,8 @@ mark {
 	}
 
 }
+
+#total-chars .char {
+	font-size: 1em;
+	color: var(--bright);
+}

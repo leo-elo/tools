@@ -19,8 +19,8 @@ Developed for [Taper](https://taperzine.org/) by [Leonardo Flores](https://leona
 
 ### The counts
 
-- **Total**: every byte of the text, in UTF-8, with line breaks counted as one byte each.
-- **Taper poem code**: everything between `</header>` and `</body>`, without the blank space at either end: the part that counts toward Taper's limit. Past 2,048 it turns red and says how many bytes over. It reads "no Taper header found" when there is no `</header>`.
+- **Total**: every byte of the text, in UTF-8, with line breaks counted as one byte each. The parentheses after it give the number of characters and list every character that takes more than one byte (emoji, accented letters, typographic quotes, invisible characters such as the emoji style selector), costliest first, with how many times each appears; hover over one for its code point and bytes.
+- **Poem code (between `</header>` and `</body>`)**: everything between `</header>` and `</body>`, without the blank space at either end: the part that counts toward Taper's limit. Past 2,048 it turns red and says how many bytes over. It reads "no Taper header found" when there is no `</header>`.
 - For files saved with Windows line endings (CR LF), a note gives both counts as stored on disk (one more byte per line break).
 
 ### Code Minification Opportunities
@@ -39,8 +39,6 @@ A table of places the code could be shorter, biggest saving first. For a Taper w
 | Characters | Emoji style selectors (U+FE0F, 3 bytes each, invisible), no-break spaces. |
 
 The numbers are estimates, meant to point at places worth a look. Some overlap (renaming an id also shortens its `getElementById` calls), and some changes alter how a work looks or behaves (one-letter tags carry default styles, `==` is looser than `===`, arrow functions have no `this` of their own). Check every change by running the work. JavaScript is read with a small tokenizer that skips strings, regular expressions and comments, so unusual code can be miscounted.
-
-A second table, right under it, lists every character that takes more than one byte (emoji, accented letters, typographic quotes, invisible characters), with what each costs.
 
 ### W3C validation
 

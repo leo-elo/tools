@@ -4,7 +4,7 @@
 <title>Taper Code Review Tool</title>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <meta name=color-scheme content="dark">
-<link rel=stylesheet href="eff.css?v=10">
+<link rel=stylesheet href="eff.css?v=12">
 <meta name=description content="Counts the bytes of a Taper work, whole and poem code only, and lists ways to make the code smaller, and checks it with the W3C validator.">
 <h1>Taper Code Review Tool</h1>
 <noscript><p><strong>To use this tool, please enable JavaScript and reload the page.</strong></noscript>
@@ -98,7 +98,7 @@ and include details about the model(s) and processes used.)
 
 <div id=result role=status aria-live=polite>
 	<p class=count>Total: <strong id=total></strong> <span id=total-chars class=note></span></p>
-	<p class=count>Taper poem code: <strong id=taper></strong> <span id=taper-chars class=note></span></p>
+	<p class=count>Poem code (between &lt;/header> and &lt;/body>): <strong id=taper></strong> <span id=taper-chars class=note></span></p>
 </div>
 <p id=fetched class=note role=status aria-live=polite hidden></p>
 <p id=crlf class=note hidden></p>
@@ -114,16 +114,6 @@ and include details about the model(s) and processes used.)
 	<p class=note>These are estimates to point you at places worth a look, not changes to make blindly. Some overlap (renaming an id also shortens <code>getElementById</code> calls), and some can change how a work behaves or looks: check each one by running the work after the change.</p>
 </details>
 
-<details id=multi-box>
-	<summary>Characters that use more than one byte</summary>
-	<p id=multi-none class=note>None: every character is 1 byte.</p>
-	<div class=scroll><table id=multi hidden>
-		<thead><tr><th scope=col>Character</th><th scope=col>Code point</th><th scope=col class=n>Bytes each</th><th scope=col class=n>Times</th><th scope=col class=n>Total</th></tr></thead>
-		<tbody></tbody>
-	</table></div>
-	<p id=multi-more class=note hidden></p>
-</details>
-
 <details id=w3c-box open>
 	<summary>W3C validation</summary>
 	<p class=note>Checks the whole text (template and poem code) with the W3C’s <a href=https://validator.w3.org/nu/>Nu Html Checker</a>, which also checks CSS inside <code>&lt;style></code> and <code>style</code> attributes. Clicking the button sends the text to validator.w3.org; nothing is sent until you click.</p>
@@ -133,4 +123,4 @@ and include details about the model(s) and processes used.)
 
 <p id=footer>Based on the byte counter by <a href=https://mathiasbynens.be/>Mathias Bynens</a> (<a href=https://github.com/mathiasbynens/mothereff.in>original on GitHub</a>, MIT license).<br>
 Developed for Taper by <a href=https://leonardoflores.net/>Leonardo Flores</a> — <a href=https://github.com/leo-elo/tools>source on GitHub</a> — <a href=https://github.com/leo-elo/tools#taper-code-review-tool-byte-counter>How it works</a> — <a href=../LICENSE.txt>MIT License</a>.</p>
-<script src="eff.js?v=10"></script>
+<script src="eff.js?v=12"></script>

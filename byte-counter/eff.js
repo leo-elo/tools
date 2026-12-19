@@ -13,9 +13,6 @@
 	var saveTable = document.getElementById('save');
 	var saveNone = document.getElementById('save-none');
 	var saveScope = document.getElementById('save-scope');
-	var multiTable = document.getElementById('multi');
-	var multiNone = document.getElementById('multi-none');
-	var multiMore = document.getElementById('multi-more');
 	var regexNumberGroup = /(?=(?:\d{3})+$)(?!\b)/g;
 	var TAPER_LIMIT = 2048;
 	var MULTI_ROWS = 40;
@@ -125,7 +122,9 @@
 		return td;
 	}
 
-	function showMulti(string) {
+	// Lists the characters that take more than one byte, costliest first,
+	// inside the parentheses after the total.
+	function showMulti(string, into, prefix) {
 		var counts = new Map();
 		for (var ch of string) {
 			var cp = ch.codePointAt(0);
@@ -138,35 +137,35 @@
 		}).sort(function(a, b) {
 			return b.each * b.times - a.each * a.times || a.cp - b.cp;
 		});
-		var tbody = multiTable.tBodies[0];
-		tbody.textContent = '';
-		multiNone.hidden = rows.length > 0;
-		multiTable.hidden = rows.length == 0;
-		var total = 0;
-		rows.forEach(function(r, i) {
-			total += r.each * r.times;
-			if (i >= MULTI_ROWS) {
-				return;
+		into.textContent = '(' + prefix;
+		if (rows.length) {
+			var chars = 0, bytes = 0;
+			rows.forEach(function(r) { chars += r.times; bytes += r.each * r.times; });
+			into.append('; ' + formatNumber(chars, 'multi-byte character') + ', ' + formatNumber(bytes, 'byte') + ': ');
+			rows.forEach(function(r, i) {
+				if (i >= MULTI_ROWS) {
+					return;
+				}
+				if (i) {
+					into.append(' ');
+				}
+				var span = document.createElement('span');
+				var name = names[r.cp];
+				var isMark = /\p{M}/u.test(String.fromCodePoint(r.cp));
+				span.className = name ? 'invisible' : 'char';
+				span.textContent = name ? '[' + name + ']' : (isMark ? '\u25CC' : '') + String.fromCodePoint(r.cp);
+				span.title = hex(r.cp) + ', ' + formatNumber(r.each, 'byte') + ' each' +
+					(r.times > 1 ? ', ' + group(r.times) + ' times = ' + formatNumber(r.each * r.times, 'byte') : '');
+				into.appendChild(span);
+				if (r.times > 1) {
+					into.append('\u00D7' + group(r.times));
+				}
+			});
+			if (rows.length > MULTI_ROWS) {
+				into.append(' and ' + group(rows.length - MULTI_ROWS) + ' more');
 			}
-			var tr = document.createElement('tr');
-			var name = names[r.cp];
-			var isMark = /\p{M}/u.test(String.fromCodePoint(r.cp));
-			if (name) {
-				cell(tr, '(' + name + ')', 'invisible');
-			} else {
-				cell(tr, (isMark ? '\u25CC' : '') + String.fromCodePoint(r.cp), 'char');
-			}
-			cell(tr, hex(r.cp));
-			cell(tr, r.each, 'n');
-			cell(tr, group(r.times), 'n');
-			cell(tr, group(r.each * r.times), 'n');
-			tbody.appendChild(tr);
-		});
-		var extra = rows.length - MULTI_ROWS;
-		multiMore.hidden = rows.length == 0;
-		multiMore.textContent = (extra > 0 ? 'Showing the ' + MULTI_ROWS + ' costliest of ' + group(rows.length) + ' different characters. ' : '') +
-			'In all, these characters take ' + formatNumber(total, 'byte') + '; as plain 1-byte characters they would take ' +
-			formatNumber(rows.reduce(function(s, r) { return s + r.times; }, 0), 'byte') + '.';
+		}
+		into.append(')');
 	}
 
 	/* ---------- Byte-saving analysis ---------- */
@@ -914,7 +913,7 @@
 		var full = textarea.value.replace(/\r\n/g, '\n');
 		var totalBytes = byteLength(full);
 		totalOut.textContent = formatNumber(totalBytes, 'byte');
-		totalChars.textContent = '(' + formatNumber([...full].length, 'character') + ')';
+		showMulti(full, totalChars, formatNumber([...full].length, 'character'));
 
 		var part = taperPart(full);
 		var taperBytes = part === null ? null : byteLength(part);
@@ -927,7 +926,7 @@
 			taperOut.textContent = formatNumber(taperBytes, 'byte');
 			taperChars.textContent = taperBytes > TAPER_LIMIT ?
 				'(' + formatNumber(taperBytes - TAPER_LIMIT, 'byte') + ' over Taper\u2019s ' + group(TAPER_LIMIT) + ')' :
-				'(' + formatNumber([...part].length, 'character') + '; everything between </header> and </body>)';
+				'(' + formatNumber([...part].length, 'character') + ')';
 		}
 
 		// Files with Windows line endings take one more byte per line break on disk.
@@ -942,7 +941,6 @@
 
 		var scope = part === null ? full : part;
 		showSavings(scope, part !== null);
-		showMulti(scope);
 
 		markW3CStale(full);
 
