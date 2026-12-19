@@ -23,7 +23,7 @@ Developed for [Taper](https://taperzine.org/) by [Leonardo Flores](https://leona
 - **Taper poem code**: everything between `</header>` and `</body>`, without the blank space at either end: the part that counts toward Taper's limit. Past 2,048 it turns red and says how many bytes over. It reads "no Taper header found" when there is no `</header>`.
 - For files saved with Windows line endings (CR LF), a note gives both counts as stored on disk (one more byte per line break).
 
-### Byte-saving opportunities
+### Code Minification Opportunities
 
 A table of places the code could be shorter, biggest saving first. For a Taper work it looks only at the poem code; otherwise at all the text. Each row says what it found, how many, how many bytes it could save at most, and how to make the change. Checks:
 
@@ -40,7 +40,7 @@ A table of places the code could be shorter, biggest saving first. For a Taper w
 
 The numbers are estimates, meant to point at places worth a look. Some overlap (renaming an id also shortens its `getElementById` calls), and some changes alter how a work looks or behaves (one-letter tags carry default styles, `==` is looser than `===`, arrow functions have no `this` of their own). Check every change by running the work. JavaScript is read with a small tokenizer that skips strings, regular expressions and comments, so unusual code can be miscounted.
 
-A second table lists every character that takes more than one byte (emoji, accented letters, typographic quotes, invisible characters), with what each costs.
+A second table, right under it, lists every character that takes more than one byte (emoji, accented letters, typographic quotes, invisible characters), with what each costs.
 
 ### W3C validation
 
@@ -49,7 +49,7 @@ The "Check with the W3C validator" button sends the whole text to the W3C's [Nu 
 The results are sorted for Taper:
 
 - **In the poem code**: errors and warnings on the lines between `</header>` and `</body>`, each with its line and column in the text as shown in the box and the surrounding code, the problem highlighted.
-- **In the template**: messages outside the poem code. These come from the part every Taper work shares, so compare with the issue's template before changing anything. (The Taper #18 template itself gets one warning: its `<html>` tag has no `lang` attribute.)
+- **In the template**: messages outside the poem code. These come from the part every Taper work shares, so compare with the issue's template before changing anything. (The Taper #18 template itself passes with no messages.)
 - **`<style>` inside the poem code** (closed by default): Taper puts the poem code inside `<body>`, and HTML allows `<style>` there only as the first child of its parent, with every rule inside `@scope { }`. So nearly every work with a `<style>` in its poem code gets "A “style” element in “body” must be the first child of its parent" plus one "Style rule … not allowed outside an “@scope” rule" per rule. Browsers apply these style sheets all the same; the messages are kept apart so they don't hide real problems. Problems with the CSS itself (unknown properties, bad values) still appear under the poem code.
 
 When the text changes after a check, the results fade and the page asks for a new check. Text without a Taper header is checked as it is, so a fragment gets messages about the missing doctype and `<title>`.
@@ -59,7 +59,7 @@ Tried on Taper #17 (December 2026): 11 of the 30 works came back with no message
 ### Files
 
 - `index.html`: the page.
-- `eff.js`: counting, the byte-saving analysis, the W3C check.
+- `eff.js`: counting, the minification analysis, the W3C check.
 - `eff.css`: layout, dark mode, phone layout.
 
 No build step and no outside libraries; the only outside service is the W3C checker, used on request.
