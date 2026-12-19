@@ -4,7 +4,7 @@
 <title>Taper Byte Counter</title>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <meta name=color-scheme content="light dark">
-<link rel=stylesheet href="eff.css?v=7">
+<link rel=stylesheet href="eff.css?v=8">
 <meta name=description content="Counts the bytes of a Taper work, whole and poem code only, and lists ways to make the code smaller.">
 <h1>Taper Byte Counter</h1>
 <noscript><p><strong>To use this tool, please enable JavaScript and reload the page.</strong></noscript>
@@ -14,9 +14,17 @@
 	<input id=file type=file accept=".html,.htm,.txt,.js,.css,text/*" hidden>
 	<textarea id=text spellcheck=false autofocus>
 &lt;!DOCTYPE html>
-&lt;html>
+&lt;html lang="en">
 &lt;head>
 	&lt;meta charset="utf-8">
+	&lt;meta name="viewport" content="width=device-width, initial-scale=1">
+	&lt;meta property="og:title" content="Title">
+	&lt;meta property="og:author" content="Author">
+	&lt;meta property="og:type" content="website">
+	&lt;meta property="og:description" content="A poem by Author for Taper #18">
+	&lt;meta property="og:image" content="https://taperzine.org/18/images/title_of_your_work.jpg">
+	&lt;meta property="og:url" content="https://taperzine.org/18/title_of_your_work.html">
+	&lt;meta name="twitter:card" content="summary_large_image">
 	&lt;title>Title (Taper #18)&lt;/title>
 
 &lt;!-- “Title” Copyright (C) 2027 Author
@@ -32,9 +40,11 @@ https://taperzine.org/18/title_of_your_work.html
 
 *** BEGIN TEMPLATE INSTRUCTIONS ***
 * All poem code goes between the closing header and closing body
-tags below, and must not exceed 2KB (2048 bytes).
+tags below, and must not exceed 2KB (2048 bytes). Do not place code
+anywhere else in the template.
 * Insert your poem title, creative statement, process statement, and 
-artist bio in the designated areas below, wrapped to 72 characters.
+artist bio in the designated areas below, all wrapped to 72 characters,
+and using typographical quotes “” and apostrophes ‘’.
 * Without removing any template punctuation, insert your author name,
 poem title, and poem filename throughout the template, making sure your
 text, capitalization, and punctuation is consistent across the file.
@@ -123,4 +133,4 @@ and include details about the model(s) and processes used.)
 
 <p id=footer>Based on the byte counter by <a href=https://mathiasbynens.be/>Mathias Bynens</a> (<a href=https://github.com/mathiasbynens/mothereff.in>original on GitHub</a>, MIT license).<br>
 Developed for Taper by <a href=https://leonardoflores.net/>Leonardo Flores</a> — <a href=https://github.com/leo-elo/tools>source on GitHub</a> — <a href=https://github.com/leo-elo/tools#taper-byte-counter-byte-counter>How it works</a> — <a href=../LICENSE.txt>MIT License</a>.</p>
-<script src="eff.js?v=7"></script>
+<script src="eff.js?v=8"></script>

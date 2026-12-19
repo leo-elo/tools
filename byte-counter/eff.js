@@ -19,7 +19,7 @@
 	var regexNumberGroup = /(?=(?:\d{3})+$)(?!\b)/g;
 	var TAPER_LIMIT = 2048;
 	var MULTI_ROWS = 40;
-	var STORE_KEY = 'taperByteCounterText2';
+	var STORE_KEY = 'taperByteCounterText3';
 
 	// The text as read from a file, before the textarea turned CRLF into LF.
 	// Cleared as soon as the text is edited.
