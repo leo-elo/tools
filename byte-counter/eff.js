@@ -738,6 +738,176 @@
 		});
 	}
 
+	/* ---------- W3C validation ---------- */
+
+	var W3C_URL = 'https://validator.w3.org/nu/?out=json';
+	var w3cRun = document.getElementById('w3c-run');
+	var w3cStatus = document.getElementById('w3c-status');
+	var w3cResults = document.getElementById('w3c-results');
+	var w3cChecked = null; // the text the shown results are for
+
+	// Messages every <style> inside a Taper poem gets: the poem code sits in
+	// <body>, and HTML only allows <style> there in a narrow case. Browsers
+	// apply such style sheets all the same.
+	function isBodyStyleMessage(message) {
+		return /^A \u201cstyle\u201d element in \u201cbody\u201d must be the first child/.test(message) ||
+			/^Style rule \u201c[\s\S]*\u201d not allowed outside an \u201c@scope\u201d rule in a \u201cstyle\u201d element in \u201cbody\u201d/.test(message);
+	}
+
+	// First and last line of the poem code in the full text, or null.
+	function poemLines(full) {
+		var start = full.search(/<\/header>/i);
+		if (start < 0) {
+			return null;
+		}
+		start += '</header>'.length;
+		var end = full.toLowerCase().lastIndexOf('</body>');
+		if (end < start) {
+			end = full.length;
+		}
+		var lineAt = function(index) {
+			return full.slice(0, index).split('\n').length;
+		};
+		var lead = full.slice(start, end).match(/^\s*/)[0].length;
+		var body = full.slice(start, end).replace(/\s+$/, '');
+		return { first: lineAt(start + lead), last: lineAt(start + body.length) };
+	}
+
+	function messageItem(m) {
+		var li = document.createElement('li');
+		var kind = m.type == 'error' ? 'Error' : m.type == 'non-document-error' ? 'Checker problem' :
+			m.subType == 'warning' ? 'Warning' : 'Note';
+		li.className = kind.toLowerCase().replace(/\s/g, '-');
+		var head = document.createElement('span');
+		head.className = 'w3c-kind';
+		head.textContent = kind;
+		li.appendChild(head);
+		var where = m.lastLine ? ' Line ' + (m.firstLine && m.firstLine != m.lastLine ? m.firstLine + '\u2013' : '') + m.lastLine +
+			(m.lastColumn ? ', column ' + (m.firstColumn && m.firstColumn != m.lastColumn ? m.firstColumn + '\u2013' : '') + m.lastColumn : '') + ': ' : ' ';
+		li.appendChild(document.createTextNode(where + m.message));
+		if (m.extract) {
+			var code = document.createElement('code');
+			code.className = 'extract';
+			var s = m.hiliteStart || 0, n = m.hiliteLength || 0;
+			code.appendChild(document.createTextNode(m.extract.slice(0, s)));
+			var mark = document.createElement('mark');
+			mark.textContent = m.extract.slice(s, s + n);
+			code.appendChild(mark);
+			code.appendChild(document.createTextNode(m.extract.slice(s + n)));
+			li.appendChild(code);
+		}
+		return li;
+	}
+
+	function messageGroup(title, note, messages, open) {
+		var box = document.createElement('details');
+		box.className = 'w3c-group';
+		box.open = open;
+		var summary = document.createElement('summary');
+		summary.textContent = title + ' (' + describe(messages) + ')';
+		box.appendChild(summary);
+		if (note) {
+			var p = document.createElement('p');
+			p.className = 'note';
+			p.textContent = note;
+			box.appendChild(p);
+		}
+		var ol = document.createElement('ol');
+		messages.forEach(function(m) {
+			ol.appendChild(messageItem(m));
+		});
+		box.appendChild(ol);
+		return box;
+	}
+
+	function describe(messages) {
+		var errors = messages.filter(function(m) { return m.type != 'info'; }).length;
+		var warnings = messages.length - errors;
+		var parts = [];
+		errors && parts.push(formatNumber(errors, 'error'));
+		warnings && parts.push(formatNumber(warnings, messages.some(function(m) { return m.subType == 'warning'; }) ? 'warning' : 'note'));
+		return parts.join(', ') || 'none';
+	}
+
+	function showW3C(full, messages) {
+		w3cResults.textContent = '';
+		w3cResults.hidden = false;
+		var lines = poemLines(full);
+		var poem = [], template = [], styles = [], other = [];
+		messages.forEach(function(m) {
+			var line = m.lastLine || m.firstLine;
+			var inPoem = lines && line >= lines.first && line <= lines.last;
+			if (!lines) {
+				other.push(m);
+			} else if (inPoem && isBodyStyleMessage(m.message)) {
+				styles.push(m);
+			} else if (inPoem) {
+				poem.push(m);
+			} else {
+				template.push(m);
+			}
+		});
+		var summary = document.createElement('p');
+		summary.className = 'w3c-summary';
+		if (!messages.length) {
+			summary.textContent = 'No errors or warnings: the W3C checker found nothing to report.';
+			summary.classList.add('ok');
+		} else if (lines) {
+			summary.textContent = 'Poem code: ' + describe(poem) + '. Template: ' + describe(template) + '.' +
+				(styles.length ? ' Plus ' + formatNumber(styles.length, 'message') + ' about <style> in the poem code, listed separately below.' : '');
+			summary.classList.toggle('ok', !poem.length && !template.length);
+		} else {
+			summary.textContent = 'Found ' + describe(other) + '.';
+		}
+		w3cResults.appendChild(summary);
+		if (lines) {
+			poem.length && w3cResults.appendChild(messageGroup('In the poem code (lines ' + lines.first + '\u2013' + lines.last + ')', '', poem, true));
+			template.length && w3cResults.appendChild(messageGroup('In the template (outside the poem code)',
+				'These are in the part every Taper work shares. Check the header, comment and style against the issue\u2019s template before changing anything.', template, true));
+			styles.length && w3cResults.appendChild(messageGroup('<style> inside the poem code',
+				'Taper puts the poem code inside <body>, and HTML allows <style> there only as the first child of its parent with every rule inside @scope { }. ' +
+				'Browsers apply these style sheets anyway, so these messages are expected for most works with a <style> in the poem code. ' +
+				'Other problems with the CSS itself (misspelled properties, bad values) are listed above with the poem code.', styles, false));
+		} else if (other.length) {
+			w3cResults.appendChild(messageGroup('Messages', '', other, true));
+		}
+	}
+
+	w3cRun.addEventListener('click', function() {
+		var full = textarea.value.replace(/\r\n/g, '\n');
+		w3cRun.disabled = true;
+		w3cStatus.textContent = 'Checking\u2026';
+		fetch(W3C_URL, {
+			method: 'POST',
+			headers: { 'Content-Type': 'text/html; charset=utf-8' },
+			body: full
+		}).then(function(response) {
+			if (!response.ok) {
+				throw new Error('The checker answered ' + response.status + ' ' + response.statusText + '.');
+			}
+			return response.json();
+		}).then(function(data) {
+			w3cChecked = full;
+			showW3C(full, data.messages || []);
+			w3cStatus.textContent = 'Checked ' + new Date().toLocaleTimeString() + ' (Nu Html Checker ' + (data.version || '') + ').';
+		}).catch(function(error) {
+			w3cStatus.textContent = 'Could not reach the W3C checker (' + (/^The checker/.test(error.message) ? error.message : 'check your connection, or try again in a minute') +
+				'). You can also paste the text at validator.w3.org/nu/#textarea.';
+		}).then(function() {
+			w3cRun.disabled = false;
+		});
+	});
+
+	function markW3CStale(full) {
+		if (w3cChecked !== null && full !== w3cChecked) {
+			w3cChecked = null;
+			w3cResults.classList.add('stale');
+			w3cStatus.textContent = 'The text has changed since this check: click the button to check again.';
+		} else if (w3cChecked !== null) {
+			w3cResults.classList.remove('stale');
+		}
+	}
+
 	/* ---------- Counting ---------- */
 
 	function update() {
@@ -773,6 +943,8 @@
 		var scope = part === null ? full : part;
 		showSavings(scope, part !== null);
 		showMulti(scope);
+
+		markW3CStale(full);
 
 		if (storage) {
 			storage[STORE_KEY] = full;

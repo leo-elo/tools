@@ -219,6 +219,77 @@ td.n, th.n {
 	font-family: sans-serif;
 }
 
+button {
+	border: 1px solid var(--line);
+	padding: .2em .8em;
+	border-radius: .3em;
+	background: var(--field);
+	color: var(--fg);
+	cursor: pointer;
+}
+
+button:disabled {
+	opacity: .6;
+	cursor: progress;
+}
+
+.w3c-summary {
+	font-weight: bold;
+	color: var(--bad-line);
+}
+
+.w3c-summary.ok {
+	color: var(--ok-line);
+}
+
+#w3c-results.stale {
+	opacity: .5;
+}
+
+.w3c-group {
+	border-top: 0;
+	margin: .6em 0;
+	padding-top: 0;
+}
+
+.w3c-group ol {
+	padding-left: 1.4em;
+}
+
+.w3c-group li {
+	margin: .5em 0;
+}
+
+.w3c-kind {
+	font-weight: bold;
+	font-size: .8em;
+	text-transform: uppercase;
+	letter-spacing: .03em;
+	padding: 0 .3em;
+	border-radius: .2em;
+	margin-right: .2em;
+	background: var(--bad-bg);
+}
+
+.warning .w3c-kind, .note .w3c-kind {
+	background: var(--field);
+	border: 1px solid var(--line);
+}
+
+.extract {
+	display: block;
+	white-space: pre-wrap;
+	background: var(--field);
+	padding: .3em .5em;
+	margin-top: .2em;
+	font-size: .8em;
+}
+
+mark {
+	background: #fd5;
+	color: #000;
+}
+
 #footer {
 	margin-top: 2em;
 	text-align: center;
