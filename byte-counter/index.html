@@ -4,7 +4,7 @@
 <title>UTF-8 string length & byte counter</title>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <meta name=color-scheme content="light dark">
-<link rel=stylesheet href=eff.css>
+<link rel=stylesheet href="eff.css?v=3">
 <meta name=description content="An on-the-fly UTF-8 byte counter, with a mode for Taper poems.">
 <h1>UTF-8 string length & byte counter</h1>
 <noscript><p><strong>To use this tool, please enable JavaScript and reload the page.</strong></noscript>
@@ -20,7 +20,7 @@
 </form>
 
 <div id=drop>
-	<label for=text>Text to count <span class=hint>(type, paste, or drop a file here)</span></label>
+	<label for=text>Text to count <span class=hint>(type or paste text or a page address, or drop a file here)</span></label>
 	<textarea id=text spellcheck=false autofocus>i ♥ u</textarea>
 </div>
 
@@ -28,6 +28,7 @@
 	<p id=summary role=status aria-live=polite>That’s <strong id=characters>5 characters</strong>, totaling <strong id=bytes>7 bytes</strong>.</p>
 	<div id=meter aria-hidden=true><div id=fill></div></div>
 	<p id=remaining role=status aria-live=polite></p>
+	<p id=fetched class=note role=status aria-live=polite hidden></p>
 	<p id=source class=note hidden></p>
 	<p id=crlf class=note hidden></p>
 </div>
@@ -53,4 +54,4 @@
 
 <p id=tip>Pro tip: add <code>https://leo-elo.github.io/tools/byte-counter/#<var>%s</var></code> to the custom search engines / location bar shortcuts in your browser of choice, then type <code>len <var>some string</var></code> in the address bar. <a href=#%E2%82%AC id=permalink>Link to this text</a></p>
 <p id=footer>Based on the byte counter by <a href=https://mathiasbynens.be/>Mathias Bynens</a> (<a href=https://github.com/mathiasbynens/mothereff.in>original on GitHub</a>, MIT license).</p>
-<script src=eff.js></script>
+<script src="eff.js?v=3"></script>

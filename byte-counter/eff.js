@@ -287,7 +287,8 @@
 	function setText(text, fromFile) {
 		rawFile = fromFile ? text : null;
 		textarea.value = text;
-		if (looksLikeTaper(text)) {
+		wasTaper = looksLikeTaper(text);
+		if (wasTaper) {
 			setMode('taper');
 		}
 		update();
@@ -304,18 +305,69 @@
 		reader.readAsText(file);
 	}
 
-	textarea.addEventListener('input', function() {
-		rawFile = null;
-		update();
-	});
-	textarea.addEventListener('paste', function(event) {
-		var text = event.clipboardData && event.clipboardData.getData('text');
-		if (text && looksLikeTaper(text) && text.length > textarea.value.length / 2) {
-			setTimeout(function() {
-				setMode('taper');
-				update();
-			});
+	// A page address on its own: try to load the page's source.
+	var fetched = document.getElementById('fetched');
+	var fetchTimer = null;
+	var fetchCount = 0;
+	var regexURL = /^\s*(https?:\/\/[^\s]+)\s*$/i;
+
+	function loadAddress(url) {
+		var ticket = ++fetchCount;
+		fetched.hidden = false;
+		fetched.textContent = 'Loading ' + url + '…';
+		fetch(url, { credentials: 'omit' }).then(function(response) {
+			if (!response.ok) {
+				throw new Error('The site answered ' + response.status + ' ' + response.statusText + '.');
+			}
+			return response.text();
+		}).then(function(text) {
+			if (ticket != fetchCount || !regexURL.test(textarea.value)) {
+				return;
+			}
+			setText(text.replace(/^\uFEFF/, ''), true);
+			fetched.hidden = false;
+			fetched.textContent = 'Loaded the source of ' + url + '.';
+		}).catch(function(error) {
+			if (ticket != fetchCount) {
+				return;
+			}
+			fetched.hidden = false;
+			fetched.textContent = 'The box holds a page address, so the count above is for the address itself. ' +
+				'This tool could not read ' + url + ' (' + (/^The site/.test(error.message) ? error.message : 'the site does not let other sites read its pages') + '). ' +
+				'To count the page: open it, choose View Page Source (Ctrl+U or Option-Command-U), select all, copy, and paste it here. Or save the page and drop the file here.';
+		});
+	}
+
+	function checkAddress() {
+		clearTimeout(fetchTimer);
+		var match = textarea.value.match(regexURL);
+		if (!match) {
+			fetchCount++;
+			fetched.hidden = true;
+			return;
 		}
+		fetchTimer = setTimeout(function() {
+			loadAddress(match[1]);
+		}, 400);
+	}
+
+	// Switch to Taper mode when the box turns into a Taper file, however the
+	// text got there (paste, menu, drag, typing). Choosing a mode by hand still
+	// wins until the box stops looking like a Taper file.
+	var wasTaper = looksLikeTaper(textarea.value);
+	var lastLength = textarea.value.length;
+	textarea.addEventListener('input', function(event) {
+		rawFile = null;
+		var isTaper = looksLikeTaper(textarea.value);
+		var bigChange = /^insertFrom/.test(event.inputType || '') ||
+			Math.abs(textarea.value.length - lastLength) > 200;
+		lastLength = textarea.value.length;
+		if (isTaper && (!wasTaper || bigChange)) {
+			setMode('taper');
+		}
+		wasTaper = isTaper;
+		update();
+		checkAddress();
 	});
 	for (var i = 0; i < modeInputs.length; i++) {
 		modeInputs[i].addEventListener('change', update);
@@ -359,6 +411,7 @@
 		storage.byteCountLimit && (limitInput.value = storage.byteCountLimit);
 		storage.byteCountText != null && (textarea.value = storage.byteCountText);
 	}
+	wasTaper = looksLikeTaper(textarea.value);
 
 	if (location.hash) {
 		window.onhashchange();
