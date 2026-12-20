@@ -4,9 +4,9 @@ Small web tools, published at https://leo-elo.github.io/tools/
 
 MIT License: see `LICENSE.txt`.
 
-## Taper Code Checker (`byte-counter/`)
+## Taper Code Checker (`taper-code-checker/`)
 
-https://leo-elo.github.io/tools/byte-counter/
+https://leo-elo.github.io/tools/taper-code-checker/
 
 Developed for [Taper](https://taperzine.org/) by [Leonardo Flores](https://leonardoflores.net/), from Mathias Bynens' [mothereff.in](https://github.com/mathiasbynens/mothereff.in) byte counter. A Taper work's poem code must fit in 2,048 bytes; this page counts it, suggests ways to make it smaller, and checks the file against W3C standards.
 
