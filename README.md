@@ -4,7 +4,7 @@ Small web tools, published at https://leo-elo.github.io/tools/
 
 MIT License: see `LICENSE.txt`.
 
-## Taper Code Review Tool (`byte-counter/`)
+## Taper Code Checker (`byte-counter/`)
 
 https://leo-elo.github.io/tools/byte-counter/
 
