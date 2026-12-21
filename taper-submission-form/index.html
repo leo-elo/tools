@@ -144,7 +144,7 @@ form.onsubmit = async e => {
 	const el = form.elements, f = el.file.files[0]
 	if (!/\.html$/i.test(f.name)) return msg.textContent = 'Please choose an .html file.'
 	if (f.size > 10485760) return msg.textContent = 'The file is larger than 10 MB.'
-	if (failed && !override) return msg.textContent = 'This file does not meet the requirements listed above, and the editors will reject it after a manual check unless it does. Please fix it and choose it again, or choose "Submit anyway".'
+	if (failed && !override) return msg.textContent = 'This file does not meet the requirements listed above. The editors check every submission manually and will reject works that do not meet established Taper constraints. Please fix it and choose it again, or choose "Submit anyway".'
 	const captcha = window.grecaptcha ? grecaptcha.getResponse() : ''
 	if (!captcha) return msg.textContent = 'Please tick "I\'m not a robot".'
 	const button = form.querySelector('button')
