@@ -14,6 +14,9 @@
 		button { margin-top:1.5em ; padding:.4em 1.2em ; font:inherit ; color:#fff ; background:#e00 ; border:0 ; cursor:pointer }
 		button:disabled { opacity:.6 ; cursor:progress }
 		#status { color:#fff }
+		#check { margin-top:1em }
+		#check ul { padding-left:1.2em }
+		.warn { color:#fff ; border-left:4px solid #e00 ; padding:.2em .8em }
 		.center { text-align:center }
 		@media (max-width:40em) { body { margin:.5em ; padding:1em } }
 	</style>
@@ -28,6 +31,7 @@
 	<label>Email <input name="email" type="email" required autocomplete="email"></label>
 	<label>Title of Submission <input name="title" required></label>
 	<label>Submission (.zip or .html, up to 10 MB) <input name="file" type="file" accept=".zip,.html,.htm" required></label>
+	<div id="check" role="status"></div>
 	<button>Submit</button>
 	<p id="status" role="status"></p>
 </form>
@@ -56,6 +60,60 @@ function pdf(lines) {
 	out += 'xref\n0 6\n0000000000 65535 f \n' + at.map(n => String(n).padStart(10, '0') + ' 00000 n \n').join('') +
 		'trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n' + out.length + '\n%%EOF'
 	return new Blob([Uint8Array.from(out, c => c.charCodeAt(0))], { type: 'application/pdf' })
+}
+
+// CODE CHECK: the Taper Code Checker's poem-code byte count (between </header> and </body>,
+// trimmed) plus the template's statements, for each .html file (also inside a .zip)
+const SECTIONS = [['CREATIVE STATEMENT', 'creative statement'], ['PROCESS STATEMENT', 'process statement'], ['ARTIST BIO', 'artist bio']]
+function checkWork(name, text) {
+	const errors = [], h = text.search(/<\/header>/i), b = text.toLowerCase().lastIndexOf('</body>')
+	if (h < 0 || b < h) errors.push('the poem code could not be found (no </header> or </body> tag)')
+	else {
+		const bytes = new TextEncoder().encode(text.slice(h + 9, b).trim()).length
+		if (bytes > 2048) errors.push('the poem code is ' + bytes.toLocaleString() + ' bytes, ' + (bytes - 2048).toLocaleString() + ' over the 2,048-byte limit')
+	}
+	for (const [head, label] of SECTIONS) {
+		const m = text.match(new RegExp('\\*\\*\\* ' + head + ' \\*\\*\\*([\\s\\S]*?)(\\*\\*\\*|-->)'))
+		const body = m ? m[1].trim() : ''
+		if (!body || body.startsWith('(')) errors.push('the ' + label + ' is missing')
+		else if (head == 'ARTIST BIO' && body.split(/\s+/).length > 150) errors.push('the artist bio is ' + body.split(/\s+/).length + ' words, over the 150-word limit')
+	}
+	return errors.map(e => name + ': ' + e)
+}
+
+// .zip: read the central directory and inflate each .html file (no library)
+async function htmlInZip(buf) {
+	const v = new DataView(buf), out = []
+	let e = buf.byteLength - 22
+	while (e >= 0 && v.getUint32(e, true) != 0x06054b50) e--
+	if (e < 0) throw 0
+	for (let i = 0, p = v.getUint32(e + 16, true); i < v.getUint16(e + 10, true); i++) {
+		const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), n = v.getUint16(p + 28, true)
+		const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, n)), local = v.getUint32(p + 42, true)
+		p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true)
+		if (!/\.html?$/i.test(name) || /(^|\/)(__MACOSX\/|\._)/.test(name)) continue
+		let data = new Uint8Array(buf, local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true), size)
+		if (method == 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
+		else if (method) continue
+		out.push([name.split('/').pop(), new TextDecoder().decode(data)])
+	}
+	return out
+}
+
+const check = document.getElementById('check')
+form.elements.file.onchange = async () => {
+	check.innerHTML = ''
+	const f = form.elements.file.files[0]
+	if (!f || !/\.(zip|html?)$/i.test(f.name)) return
+	let works, errors = []
+	try { works = /\.zip$/i.test(f.name) ? await htmlInZip(await f.arrayBuffer()) : [[f.name, await f.text()]] }
+	catch { errors = ['The .zip file could not be read.'] ; works = [] }
+	if (!works.length && !errors.length) errors = ['The .zip file has no .html file in it.']
+	for (const [name, text] of works) errors.push(...checkWork(name, text))
+	if (!errors.length) return check.textContent = 'Code check: ' + (works.length == 1 ? 'the work meets the 2,048-byte limit and has its statements and bio.' : 'all ' + works.length + ' works meet the 2,048-byte limit and have their statements and bios.')
+	check.innerHTML = '<div class="warn"><strong>Warning: this submission does not meet the requirements.</strong><ul></ul>' +
+		'<p>Works that do not meet the constraints cannot be considered. Fix the file and choose it again, or submit it as is.</p></div>'
+	for (const e of errors) check.querySelector('ul').append(Object.assign(document.createElement('li'), { textContent: e }))
 }
 
 function closed() {
