@@ -68,9 +68,16 @@ function pdf(lines) {
 
 // CODE CHECK: the Taper Code Checker's poem-code byte count (between </header> and </body>,
 // trimmed) plus the template's statements
-const SECTIONS = [['CREATIVE STATEMENT', 'creative statement'], ['PROCESS STATEMENT', 'process statement'], ['ARTIST BIO', 'artist bio']]
+const SECTIONS = [['POEM TITLE', 'poem title'], ['CREATIVE STATEMENT', 'creative statement'], ['PROCESS STATEMENT', 'process statement'], ['ARTIST BIO', 'artist bio']]
 function checkWork(name, text) {
 	const errors = [], h = poemStart(text), b = text.toLowerCase().lastIndexOf('</body>')
+	// TEMPLATE: the Taper #18 template's comment and title header
+	if (!/This is from Taper #18\b/.test(text) || !/\*\*\* BEGIN TEMPLATE INSTRUCTIONS \*\*\*/.test(text))
+		errors.push('it does not use the Taper #18 template (the template comment is missing)')
+	if (!/<header\s+id\s*=\s*["']?nav["']?\s*>\s*<h1>/i.test(text))
+		errors.push('it does not use the Taper #18 template (the title header <header id=nav> is missing)')
+	if (h >= 0 && /<script\b/i.test(text.slice(0, h)))
+		errors.push('it has code outside the poem code (a <script> before </header>; all code goes between </header> and </body>)')
 	if (h < 0 || b < h) errors.push('the poem code could not be found (no </header> or </body> tag)')
 	else {
 		const bytes = new TextEncoder().encode(text.slice(h + 9, b).trim()).length
@@ -110,16 +117,25 @@ function codeFlags(text) {
 }
 
 const check = document.getElementById('check')
+const submitButton = form.querySelector('button')
+let failed = false, override = false // failed: the code check found problems; override: "Submit anyway" was chosen
 form.elements.file.onchange = async () => {
 	check.innerHTML = ''
+	failed = override = false
+	submitButton.disabled = false
 	const f = form.elements.file.files[0]
 	if (!f) return
 	if (!/\.html$/i.test(f.name)) return check.innerHTML = '<div class="warn"><strong>Please choose an .html file.</strong></div>'
 	const errors = checkWork(f.name, await f.text())
-	if (!errors.length) return check.textContent = 'Code check: the work meets the 2,048-byte limit and has its statements and bio, with no flagged code.'
-	check.innerHTML = '<div class="warn"><strong>Warning: this submission does not meet the requirements.</strong><ul></ul>' +
-		'<p>Works that do not meet the constraints cannot be considered. Fix the file and choose it again, or submit it as is.</p></div>'
+	if (!errors.length) return check.textContent = 'Code check: the work uses the Taper #18 template, meets the 2,048-byte limit and has its title, statements and bio, with no flagged code.'
+	failed = true
+	submitButton.disabled = true
+	check.innerHTML = '<div class="warn"><strong>This submission does not meet the requirements.</strong><ul></ul>' +
+		'<p>Works that do not meet the constraints cannot be considered. Please fix the file and choose it again.</p>' +
+		'<p>To allow for potential technical errors in the template checker tool, we will allow you to submit the work. However, if it doesn\'t meet established Taper constraints after a manual check, the editors will automatically reject the submission.</p>' +
+		'<p><button type="button" id="anyway">Submit anyway</button></p></div>'
 	for (const e of errors) check.querySelector('ul').append(Object.assign(document.createElement('li'), { textContent: e }))
+	document.getElementById('anyway').onclick = () => { override = true ; submitButton.disabled = false ; form.requestSubmit() }
 }
 
 function closed() {
@@ -133,6 +149,7 @@ form.onsubmit = async e => {
 	const el = form.elements, f = el.file.files[0]
 	if (!/\.html$/i.test(f.name)) return msg.textContent = 'Please choose an .html file.'
 	if (f.size > 10485760) return msg.textContent = 'The file is larger than 10 MB.'
+	if (failed && !override) return msg.textContent = 'This file does not meet the requirements listed above. Please fix it and choose it again, or choose "Submit anyway".'
 	const captcha = window.grecaptcha ? grecaptcha.getResponse() : ''
 	if (!captcha) return msg.textContent = 'Please tick "I\'m not a robot".'
 	const button = form.querySelector('button')
