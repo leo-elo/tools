@@ -127,7 +127,7 @@ form.elements.file.onchange = async () => {
 	submitButton.disabled = true
 	check.innerHTML = '<div class="warn"><strong>This submission does not meet the requirements.</strong><ul></ul>' +
 		'<p>The editors check every submission manually, and works that do not meet established Taper constraints will be rejected. Please fix the file and choose it again.</p>' +
-		'<p>To allow for potential technical errors in the template checker tool, we will allow you to submit the work. However, if it doesn\'t meet established Taper constraints after a manual check, the editors will automatically reject the submission.</p>' +
+		'<p>To allow for potential technical errors in the template checker tool, you may still submit the work. However, if it doesn\'t meet established Taper constraints after a manual check, the editors will automatically reject the submission.</p>' +
 		'<p><button type="button" id="anyway">Submit anyway</button></p></div>'
 	for (const e of errors) check.querySelector('ul').append(Object.assign(document.createElement('li'), { textContent: e }))
 	document.getElementById('anyway').onclick = () => { override = true ; submitButton.disabled = false ; form.requestSubmit() }
