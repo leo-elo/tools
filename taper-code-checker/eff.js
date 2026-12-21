@@ -750,6 +750,7 @@
 	var w3cRun = document.getElementById('w3c-run');
 	var w3cStatus = document.getElementById('w3c-status');
 	var w3cResults = document.getElementById('w3c-results');
+	var w3cFallback = document.getElementById('w3c-fallback');
 	var w3cChecked = null; // the text the shown results are for
 
 	// Messages every <style> inside a Taper poem gets: the poem code sits in
@@ -883,6 +884,7 @@
 		var full = textarea.value.replace(/\r\n/g, '\n');
 		w3cRun.disabled = true;
 		w3cStatus.textContent = 'Checking\u2026';
+		w3cFallback.hidden = true;
 		fetch(W3C_URL, {
 			method: 'POST',
 			headers: { 'Content-Type': 'text/html; charset=utf-8' },
@@ -898,10 +900,30 @@
 			w3cStatus.textContent = 'Checked ' + new Date().toLocaleTimeString() + ' (Nu Html Checker ' + (data.version || '') + ').';
 		}).catch(function(error) {
 			w3cStatus.textContent = 'Could not reach the W3C checker (' + (/^The checker/.test(error.message) ? error.message : 'check your connection, or try again in a minute') +
-				'). You can also paste the text at validator.w3.org/nu/#textarea.';
+				'). You can try again later, or open the text in the W3C\u2019s own checker page:';
+			w3cFallback.hidden = false;
 		}).then(function() {
 			w3cRun.disabled = false;
 		});
+	});
+
+	// Fallback: post the text to the W3C's own checker page in a new tab (no JSON service needed)
+	document.getElementById('w3c-open').addEventListener('click', function() {
+		var form = document.createElement('form'), field = document.createElement('textarea'), show = document.createElement('input');
+		form.method = 'post';
+		form.enctype = 'multipart/form-data';
+		form.action = 'https://validator.w3.org/nu/#textarea';
+		form.target = '_blank';
+		field.name = 'content';
+		field.value = textarea.value.replace(/\r\n/g, '\n');
+		show.type = 'hidden';
+		show.name = 'showsource';
+		show.value = 'yes';
+		form.append(field, show);
+		form.hidden = true;
+		document.body.append(form);
+		form.submit();
+		form.remove();
 	});
 
 	function markW3CStale(full) {
