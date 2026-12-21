@@ -34,12 +34,14 @@
 	<label>Note to Editors (optional) <input name="notes" maxlength="2000"></label>
 	<label>Submission (.html, up to 10 MB) <input name="file" type="file" accept=".html" required></label>
 	<div id="check" role="status"></div>
+	<div class="g-recaptcha" data-sitekey="6Lfkuk0uAAAAAH-a6ORH6yjHhHo5VQSXdzYC9DNE" data-theme="dark"></div>
 	<button>Submit</button>
 	<p id="status" role="status"></p>
 </form>
 
 <div id="receipt" hidden></div>
 
+<script src="https://www.google.com/recaptcha/api.js" async defer></script>
 <script>
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbz3VDd5C27dp57OdTs2Yy6gjMYU-ziQKLD4m9u4apWO36jjPFs4UobQAjW-NAQ-WT1b/exec'
 const DEADLINE = new Date('2027-02-19T12:00:00Z') // February 18, 2027, 11:59 PM AoE
@@ -131,6 +133,8 @@ form.onsubmit = async e => {
 	const el = form.elements, f = el.file.files[0]
 	if (!/\.html$/i.test(f.name)) return msg.textContent = 'Please choose an .html file.'
 	if (f.size > 10485760) return msg.textContent = 'The file is larger than 10 MB.'
+	const captcha = window.grecaptcha ? grecaptcha.getResponse() : ''
+	if (!captcha) return msg.textContent = 'Please tick "I\'m not a robot".'
 	const button = form.querySelector('button')
 	button.disabled = true
 	msg.textContent = 'Sending\u2026'
@@ -142,7 +146,7 @@ form.onsubmit = async e => {
 			r.readAsDataURL(f)
 		})
 		const res = await (await fetch(ENDPOINT, { method: 'POST', body: JSON.stringify({
-			first: el.first.value, last: el.last.value, email: el.email.value, title: el.title.value, notes: el.notes.value, filename: f.name, data
+			first: el.first.value, last: el.last.value, email: el.email.value, title: el.title.value, notes: el.notes.value, filename: f.name, data, captcha
 		}) })).json()
 		if (!res.ok) throw res.error
 		const lines = ['Taper #18 Submission Receipt', '']
@@ -169,6 +173,7 @@ form.onsubmit = async e => {
 	} catch (err) {
 		msg.textContent = typeof err == 'string' ? err : 'The submission could not be sent. Please check your connection and try again.'
 		button.disabled = false
+		if (window.grecaptcha) grecaptcha.reset()
 	}
 }
 </script>
