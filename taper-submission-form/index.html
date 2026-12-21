@@ -10,10 +10,12 @@
 		h1 { color:#e00 ; font-weight:normal ; text-align:center }
 		a, strong { color:#fff }
 		label { display:block ; margin-top:1em }
-		input { display:block ; box-sizing:border-box ; width:100% ; margin-top:.2em ; padding:.4em ; font:inherit ; color:#fff ; background:#161616 ; border:1px solid #444 }
+		input, textarea { display:block ; box-sizing:border-box ; width:100% ; margin-top:.2em ; padding:.4em ; font:inherit ; color:#fff ; background:#161616 ; border:1px solid #444 }
 		button { margin-top:1.5em ; padding:.4em 1.2em ; font:inherit ; color:#fff ; background:#e00 ; border:0 ; cursor:pointer }
 		button:disabled { opacity:.6 ; cursor:progress }
 		#status { color:#fff }
+		textarea { resize:vertical }
+		#receipt strong { white-space:pre-wrap }
 		#check { margin-top:1em }
 		#check ul { padding-left:1.2em }
 		.warn { color:#fff ; border-left:4px solid #e00 ; padding:.2em .8em }
@@ -30,6 +32,7 @@
 	<label>Last Name <input name="last" required autocomplete="family-name"></label>
 	<label>Email <input name="email" type="email" required autocomplete="email"></label>
 	<label>Title of Submission <input name="title" required></label>
+	<label>Notes to Editors (optional) <textarea name="notes" rows="4" maxlength="2000"></textarea></label>
 	<label>Submission (.zip or .html, up to 10 MB) <input name="file" type="file" accept=".zip,.html,.htm" required></label>
 	<div id="check" role="status"></div>
 	<button>Submit</button>
@@ -66,7 +69,7 @@ function pdf(lines) {
 // trimmed) plus the template's statements, for each .html file (also inside a .zip)
 const SECTIONS = [['CREATIVE STATEMENT', 'creative statement'], ['PROCESS STATEMENT', 'process statement'], ['ARTIST BIO', 'artist bio']]
 function checkWork(name, text) {
-	const errors = [], h = text.search(/<\/header>/i), b = text.toLowerCase().lastIndexOf('</body>')
+	const errors = [], h = poemStart(text), b = text.toLowerCase().lastIndexOf('</body>')
 	if (h < 0 || b < h) errors.push('the poem code could not be found (no </header> or </body> tag)')
 	else {
 		const bytes = new TextEncoder().encode(text.slice(h + 9, b).trim()).length
@@ -78,7 +81,31 @@ function checkWork(name, text) {
 		if (!body || body.startsWith('(')) errors.push('the ' + label + ' is missing')
 		else if (head == 'ARTIST BIO' && body.split(/\s+/).length > 150) errors.push('the artist bio is ' + body.split(/\s+/).length + ' words, over the 150-word limit')
 	}
+	errors.push(...codeFlags(text))
 	return errors.map(e => name + ': ' + e)
+}
+
+// FLAGS: code the guidelines rule out, which is also how hostile code usually looks
+// (the same list is in the page and in Code.gs: keep them identical)
+var FLAGS = [
+	[/\bhttps?:\/\/(?!www\.w3\.org\/)|\b(?:src|href|action)\s*=\s*["']?\/\//i, 'an outside address'],
+	[/\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts)\b|\bimport\s*\(/, 'a network call'],
+	[/\beval\s*\(|\bFunction\s*\(|\batob\s*\(|\bset(?:Timeout|Interval)\s*\(\s*["'`]/, 'hidden or encoded code'],
+	[/<(?:iframe|object|embed|frame|base|link)\b/i, 'an embedded page or outside file'],
+	[/\blocation\s*(?:\.href\s*)?=[^=]|\blocation\.(?:assign|replace)\s*\(|\bwindow\.open\s*\(|http-equiv\s*=\s*["']?refresh/i, 'a redirect or pop-up'],
+	[/\b(?:Worker|SharedWorker|serviceWorker)\b/, 'a background worker']
+]
+// The poem code starts at the first </header> after the <body> tag (the template's head
+// script mentions "</header>" too)
+function poemStart(text) {
+	var bo = text.search(/<body[\s>]/i)
+	return text.toLowerCase().indexOf('</header>', bo < 0 ? 0 : bo)
+}
+function codeFlags(text) {
+	var out = [], h = poemStart(text), b = text.toLowerCase().lastIndexOf('</body>'), found = h >= 0 && b > h
+	var poem = found ? text.slice(h + 9, b) : text
+	FLAGS.forEach(function (f) { var m = poem.match(f[0]) ; if (m) out.push('the poem code contains ' + m[0].trim() + ' (' + f[1] + ')') })
+	return out
 }
 
 // .zip: read the central directory and inflate each .html file (no library)
@@ -91,7 +118,8 @@ async function htmlInZip(buf) {
 		const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), n = v.getUint16(p + 28, true)
 		const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, n)), local = v.getUint32(p + 42, true)
 		p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true)
-		if (!/\.html?$/i.test(name) || /(^|\/)(__MACOSX\/|\._)/.test(name)) continue
+		if (/(^|\/)(__MACOSX\/|\._|\.DS_Store$)|\/$/.test(name)) continue
+		if (!/\.html?$/i.test(name)) { out.push([name, null]) ; continue }
 		let data = new Uint8Array(buf, local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true), size)
 		if (method == 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
 		else if (method) continue
@@ -108,9 +136,10 @@ form.elements.file.onchange = async () => {
 	let works, errors = []
 	try { works = /\.zip$/i.test(f.name) ? await htmlInZip(await f.arrayBuffer()) : [[f.name, await f.text()]] }
 	catch { errors = ['The .zip file could not be read.'] ; works = [] }
-	if (!works.length && !errors.length) errors = ['The .zip file has no .html file in it.']
-	for (const [name, text] of works) errors.push(...checkWork(name, text))
-	if (!errors.length) return check.textContent = 'Code check: ' + (works.length == 1 ? 'the work meets the 2,048-byte limit and has its statements and bio.' : 'all ' + works.length + ' works meet the 2,048-byte limit and have their statements and bios.')
+	for (const [name, text] of works) errors.push(...(text == null ? [name + ': not an HTML file (only .html files can be published)'] : checkWork(name, text)))
+	works = works.filter(w => w[1] != null)
+	if (!works.length && !/could not be read/.test(errors)) errors.push('The .zip file has no .html file in it.')
+	if (!errors.length) return check.textContent = 'Code check: ' + (works.length == 1 ? 'the work meets the 2,048-byte limit and has its statements and bio, with no flagged code.' : 'all ' + works.length + ' works meet the 2,048-byte limit and have their statements and bios, with no flagged code.')
 	check.innerHTML = '<div class="warn"><strong>Warning: this submission does not meet the requirements.</strong><ul></ul>' +
 		'<p>Works that do not meet the constraints cannot be considered. Fix the file and choose it again, or submit it as is.</p></div>'
 	for (const e of errors) check.querySelector('ul').append(Object.assign(document.createElement('li'), { textContent: e }))
@@ -138,16 +167,17 @@ form.onsubmit = async e => {
 			r.readAsDataURL(f)
 		})
 		const res = await (await fetch(ENDPOINT, { method: 'POST', body: JSON.stringify({
-			first: el.first.value, last: el.last.value, email: el.email.value, title: el.title.value, filename: f.name, data
+			first: el.first.value, last: el.last.value, email: el.email.value, title: el.title.value, notes: el.notes.value, filename: f.name, data
 		}) })).json()
 		if (!res.ok) throw res.error
 		const lines = ['Taper #18 Submission Receipt', '']
-		const p = (k, v) => { const e = document.createElement('p') ; e.innerHTML = k + ': <strong></strong>' ; e.lastChild.textContent = v ; receipt.append(e) ; lines.push(...(k + ': ' + v).match(/.{1,75}(\s|$)|\S+/g)) }
+		const p = (k, v) => { const e = document.createElement('p') ; e.innerHTML = k + ': <strong></strong>' ; e.lastChild.textContent = v ; receipt.append(e) ; lines.push(...(k + ': ' + v).split('\n').flatMap(l => l.match(/.{1,75}(\s|$)|\S+/g) || [''])) }
 		receipt.innerHTML = '<h2>Receipt</h2><p>Your submission was received. Please keep this receipt.</p>'
 		p('Submitted', new Date(res.timestamp).toLocaleString() + ' (' + res.timestamp.replace('T', ' ').slice(0, 19) + ' UTC)')
 		p('Name', res.first + ' ' + res.last)
 		p('Email', res.email)
 		p('Title', res.title)
+		if (res.notes) p('Notes to Editors', res.notes)
 		p('File', res.filename + ' (' + res.bytes.toLocaleString() + ' bytes)')
 		const b = document.createElement('p')
 		b.className = 'center'
