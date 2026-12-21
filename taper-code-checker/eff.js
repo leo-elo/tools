@@ -483,7 +483,7 @@
 		var htmlComments = parts.html.match(/<!--[\s\S]*?-->/g) || [];
 		var allComments = jsComments.concat(cssComments, htmlComments);
 		add('Comments', allComments.length, allComments.reduce(function(s, c) { return s + byteLength(c); }, 0),
-			'Delete // and /* */ comments in code and <!-- --> comments in HTML. (Taper\u2019s template comment above the header doesn\u2019t count.)');
+			'Delete // and /* */ comments in code and <!-- --> comments in HTML. (Taper\'s template comment above the header doesn\'t count.)');
 
 		/* Long names */
 		var nameItems = [];
@@ -631,9 +631,9 @@
 		/* JavaScript shortcuts */
 		var fnCount = count(jsCode, /\bfunction\b/g);
 		add('JavaScript: function \u2192 arrow function', fnCount, fnCount * 6,
-			'function(a){\u2026} \u2192 (a)=>{\u2026} or a=>{\u2026}; function f(a){\u2026} \u2192 f=a=>{\u2026}. About 6 bytes each, more if the body is a single return. Arrows don\u2019t have their own this.');
+			'function(a){\u2026} \u2192 (a)=>{\u2026} or a=>{\u2026}; function f(a){\u2026} \u2192 f=a=>{\u2026}. About 6 bytes each, more if the body is a single return. Arrows don\'t have their own this.');
 		var constCount = count(jsCode, /\bconst\b/g);
-		add('JavaScript: const \u2192 let', constCount, constCount * 2, 'Or drop the keyword and use a global (a=1), if the name isn\u2019t taken.');
+		add('JavaScript: const \u2192 let', constCount, constCount * 2, 'Or drop the keyword and use a global (a=1), if the name isn\'t taken.');
 		var eqCount = count(jsCode, /[=!]==/g);
 		add('JavaScript: === and !==', eqCount, eqCount, '=== \u2192 ==, !== \u2192 != (only where both sides are the same type).');
 		var trueCount = count(jsCode, /(?<![\w$.])true(?![\w$])/g), falseCount = count(jsCode, /(?<![\w$.])false(?![\w$])/g);
@@ -729,7 +729,7 @@
 		var rows = analyse(code);
 		rows.sort(function(a, b) { return b.save - a.save; });
 		saveScope.textContent = isTaper ?
-			'Looking at the poem code only (the part that counts toward Taper\u2019s ' + group(TAPER_LIMIT) + ' bytes).' :
+			'Looking at the poem code only (the part that counts toward Taper\'s ' + group(TAPER_LIMIT) + ' bytes).' :
 			'No Taper header found, so this looks at all the text.';
 		saveBody.textContent = '';
 		saveTable.hidden = rows.length == 0;
@@ -870,7 +870,7 @@
 		if (lines) {
 			poem.length && w3cResults.appendChild(messageGroup('In the poem code (lines ' + lines.first + '\u2013' + lines.last + ')', '', poem, true));
 			template.length && w3cResults.appendChild(messageGroup('In the template (outside the poem code)',
-				'These are in the part every Taper work shares. Check the header, comment and style against the issue\u2019s template before changing anything.', template, true));
+				'These are in the part every Taper work shares. Check the header, comment and style against the issue\'s template before changing anything.', template, true));
 			styles.length && w3cResults.appendChild(messageGroup('<style> inside the poem code',
 				'Taper puts the poem code inside <body>, and HTML allows <style> there only as the first child of its parent with every rule inside @scope { }. ' +
 				'Browsers apply these style sheets anyway, so these messages are expected for most works with a <style> in the poem code. ' +
@@ -900,7 +900,7 @@
 			w3cStatus.textContent = 'Checked ' + new Date().toLocaleTimeString() + ' (Nu Html Checker ' + (data.version || '') + ').';
 		}).catch(function(error) {
 			w3cStatus.textContent = 'Could not reach the W3C checker (' + (/^The checker/.test(error.message) ? error.message : 'check your connection, or try again in a minute') +
-				'). You can try again later, or open the text in the W3C\u2019s own checker page:';
+				'). You can try again later, or open the text in the W3C\'s own checker page:';
 			w3cFallback.hidden = false;
 		}).then(function() {
 			w3cRun.disabled = false;
@@ -954,7 +954,7 @@
 		} else {
 			taperOut.textContent = formatNumber(taperBytes, 'byte');
 			taperChars.textContent = taperBytes > TAPER_LIMIT ?
-				'(' + formatNumber(taperBytes - TAPER_LIMIT, 'byte') + ' over Taper\u2019s ' + group(TAPER_LIMIT) + ')' :
+				'(' + formatNumber(taperBytes - TAPER_LIMIT, 'byte') + ' over Taper\'s ' + group(TAPER_LIMIT) + ')' :
 				'(' + formatNumber([...part].length, 'character') + ')';
 		}
 
