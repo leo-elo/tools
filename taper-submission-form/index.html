@@ -24,6 +24,7 @@
 <form id="form">
 	<label>First Name <input name="first" required autocomplete="given-name"></label>
 	<label>Last Name <input name="last" required autocomplete="family-name"></label>
+	<label>Email <input name="email" type="email" required autocomplete="email"></label>
 	<label>Title of Submission <input name="title" required></label>
 	<label>Submission (.zip or .html, up to 10 MB) <input name="file" type="file" accept=".zip,.html,.htm" required></label>
 	<button>Submit</button>
@@ -61,7 +62,7 @@ form.onsubmit = async e => {
 			r.readAsDataURL(f)
 		})
 		const res = await (await fetch(ENDPOINT, { method: 'POST', body: JSON.stringify({
-			first: el.first.value, last: el.last.value, title: el.title.value, filename: f.name, data
+			first: el.first.value, last: el.last.value, email: el.email.value, title: el.title.value, filename: f.name, data
 		}) })).json()
 		if (!res.ok) throw res.error
 		const p = (k, v) => { const e = document.createElement('p') ; e.innerHTML = k + ': <strong></strong>' ; e.lastChild.textContent = v ; receipt.append(e) }
@@ -69,6 +70,7 @@ form.onsubmit = async e => {
 		p('Receipt number', res.receipt)
 		p('Submitted', new Date(res.timestamp).toLocaleString() + ' (' + res.timestamp.replace('T', ' ').slice(0, 19) + ' UTC)')
 		p('Name', res.first + ' ' + res.last)
+		p('Email', res.email)
 		p('Title', res.title)
 		p('File', res.filename + ' (' + res.bytes.toLocaleString() + ' bytes)')
 		form.remove()
