@@ -163,7 +163,7 @@ form.onsubmit = async e => {
 		if (!res.ok) throw res.error
 		const lines = ['Taper #18 Submission Receipt', '']
 		const p = (k, v) => { const e = document.createElement('p') ; e.innerHTML = k + ': <strong></strong>' ; e.lastChild.textContent = v ; receipt.append(e) ; lines.push(...(k + ': ' + v).split('\n').flatMap(l => l.match(/.{1,75}(\s|$)|\S+/g) || [''])) }
-		receipt.innerHTML = '<h2>Receipt</h2><p>Your submission was received. Please keep this receipt.</p>'
+		receipt.innerHTML = '<h2><a href="https://leo-elo.github.io/tools/taper-submission-form/">Receipt</a></h2><p>Your submission was received. Please keep this receipt.</p>'
 		p('Submitted', new Date(res.timestamp).toLocaleString() + ' (' + res.timestamp.replace('T', ' ').slice(0, 19) + ' UTC)')
 		p('Name', res.first + ' ' + res.last)
 		p('Email', res.email)
