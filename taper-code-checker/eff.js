@@ -72,10 +72,17 @@
 		return /<\/header>/i.test(string) && /<header[\s>]/i.test(string);
 	}
 
+	// Where the closing header tag is: the first one after the <body> tag
+	// (template3's head script mentions "</header>" too), or -1.
+	function headerEnd(string) {
+		var body = string.search(/<body[\s>]/i);
+		return string.toLowerCase().indexOf('</header>', body < 0 ? 0 : body);
+	}
+
 	// The part of a Taper file that counts toward the limit: everything
 	// between the closing header tag and the closing body tag, trimmed.
 	function taperPart(string) {
-		var start = string.search(/<\/header>/i);
+		var start = headerEnd(string);
 		if (start < 0) {
 			return null;
 		}
@@ -755,7 +762,7 @@
 
 	// First and last line of the poem code in the full text, or null.
 	function poemLines(full) {
-		var start = full.search(/<\/header>/i);
+		var start = headerEnd(full);
 		if (start < 0) {
 			return null;
 		}
