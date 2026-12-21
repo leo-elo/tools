@@ -86,7 +86,6 @@ form.onsubmit = async e => {
 		const lines = ['Taper #18 Submission Receipt', '']
 		const p = (k, v) => { const e = document.createElement('p') ; e.innerHTML = k + ': <strong></strong>' ; e.lastChild.textContent = v ; receipt.append(e) ; lines.push(...(k + ': ' + v).match(/.{1,75}(\s|$)|\S+/g)) }
 		receipt.innerHTML = '<h2>Receipt</h2><p>Your submission was received. Please keep this receipt.</p>'
-		p('Receipt number', res.receipt)
 		p('Submitted', new Date(res.timestamp).toLocaleString() + ' (' + res.timestamp.replace('T', ' ').slice(0, 19) + ' UTC)')
 		p('Name', res.first + ' ' + res.last)
 		p('Email', res.email)
@@ -98,7 +97,7 @@ form.onsubmit = async e => {
 		b.firstChild.onclick = () => {
 			const a = document.createElement('a')
 			a.href = URL.createObjectURL(pdf(lines))
-			a.download = 'taper-18-receipt-' + res.receipt + '.pdf'
+			a.download = 'taper-18-receipt.pdf'
 			a.click()
 		}
 		receipt.append(b)
