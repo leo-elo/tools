@@ -8,11 +8,11 @@ MIT License: see `LICENSE.txt`.
 
 https://leo-elo.github.io/tools/taper-code-checker/
 
-Developed for [Taper](https://taperzine.org/) by [Leonardo Flores](https://leonardoflores.net/), from Mathias Bynens' [mothereff.in](https://github.com/mathiasbynens/mothereff.in) byte counter. A Taper work's poem code must fit in 2,048 bytes; this page counts it, suggests ways to make it smaller, and checks the file against W3C standards.
+Developed for [Taper](https://taperzine.org/) by [Leonardo Flores](https://leonardoflores.net/), from Mathias Bynens' [mothereff.in](https://github.com/mathiasbynens/mothereff.in) byte counter. A Taper work's poem code must fit in 2,048 bytes; this page counts it and checks the file against W3C standards. It is the submitters' version: its sample is the minimal Taper #18 submission template (no header buttons, no social media tags), and it has no minification table. The editors' version, with the table, is the **Editor Edition** below.
 
 ### Putting text in
 
-- Type or paste into the box. The box starts with the current Taper template.
+- Type or paste into the box. The box starts with the current Taper template (the minimal submission template here; the publication template in the Editor Edition).
 - Paste a page address (`https://…`) on its own: the page loads that page's source, if the site lets other sites read it (GitHub Pages does; many sites don't, and the page then explains how to copy the source by hand).
 - Click "open a file", or drop a file anywhere on the page.
 - The page remembers the last text in this browser (local storage only; nothing leaves your computer unless you run the W3C check).
@@ -23,7 +23,7 @@ Developed for [Taper](https://taperzine.org/) by [Leonardo Flores](https://leona
 - **Poem code (between `</header>` and `</body>`)**: everything between `</header>` and `</body>`, without the blank space at either end: the part that counts toward Taper's limit. Past 2,048 it turns red and says how many bytes over. It reads "no Taper header found" when there is no `</header>`.
 - For files saved with Windows line endings (CR LF), a note gives both counts as stored on disk (one more byte per line break).
 
-### Code Minification Opportunities
+### Code Minification Opportunities (Editor Edition only)
 
 A table of places the code could be shorter, biggest saving first. For a Taper work it looks only at the poem code; otherwise at all the text. Each row says what it found, how many, how many bytes it could save at most, and how to make the change. Checks:
 
@@ -53,6 +53,12 @@ The results are sorted for Taper:
 When the text changes after a check, the results fade and the page asks for a new check. Text without a Taper header is checked as it is, so a fragment gets messages about the missing doctype and `<title>`.
 
 Tried on Taper #17 (December 2026): 11 of the 30 works came back with no messages at all, and nearly every other message was the expected `<style>` one. The rest: an obsolete `<center>` element (Prime Minister) and warnings about `--` inside the template comment (Kitsune Tsuki), which matter only to XML tools.
+
+## Taper Code Checker: Editor Edition (`taper-code-checker-editor/`)
+
+https://leo-elo.github.io/tools/taper-code-checker-editor/
+
+For Taper's editors: the same page as the Taper Code Checker plus the Code Minification Opportunities table. Its sample is the publication template (`publicationtemplate.html`: header buttons for source code, About and fullscreen, and the social media tags). It keeps its text in the browser separately from the submitters' checker.
 
 ### Files
 
