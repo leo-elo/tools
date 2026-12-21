@@ -16,7 +16,7 @@
 	var regexNumberGroup = /(?=(?:\d{3})+$)(?!\b)/g;
 	var TAPER_LIMIT = 2048;
 	var MULTI_ROWS = 40;
-	var STORE_KEY = 'taperByteCounterText5';
+	var STORE_KEY = 'taperByteCounterText6';
 
 	// The text as read from a file, before the textarea turned CRLF into LF.
 	// Cleared as soon as the text is edited.
@@ -947,7 +947,9 @@
 		}
 
 		var scope = part === null ? full : part;
-		showSavings(scope, part !== null);
+		if (saveTable) { // the Editor Edition lists minification opportunities; this page does not
+			showSavings(scope, part !== null);
+		}
 
 		markW3CStale(full);
 

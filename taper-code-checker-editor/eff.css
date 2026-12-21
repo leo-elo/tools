@@ -1,0 +1,312 @@
+:root {
+	/* Taper's colors (taper.badquar.to): red page, black panel, grey text, white links, red headings */
+	--red: #e00;
+	--bg: #000;
+	--fg: #bbb;
+	--bright: #fff;
+	--muted: #999;
+	--field: #161616;
+	--line: #444;
+	--link: #fff;
+	--ok-bg: #000;
+	--ok-line: #bbb;
+	--bad-bg: #e00;
+	--bad-line: #e00;
+}
+
+html, textarea, input, button {
+	font: 1em/1.6 sans-serif;
+}
+
+html {
+	background: var(--red);
+	color: var(--fg);
+}
+
+body {
+	max-width: 40em;
+	margin: .5em;
+	padding: 0 1em 1em;
+	background: var(--bg);
+}
+
+h1 {
+	text-align: center;
+	color: var(--red);
+	font-weight: normal;
+	font-size: 1.5em;
+	margin: 0 0 .5em;
+	padding-top: 1em;
+}
+
+a {
+	color: var(--link);
+	text-decoration: none;
+	border-bottom: 1px solid var(--line);
+	padding: .1em .2em;
+}
+
+a:hover, a:focus {
+	color: var(--bright);
+	border-color: var(--red);
+	background: var(--red);
+}
+
+textarea, code, .char {
+	font-family: Monaco, Consolas, monospace;
+}
+
+code {
+	font-size: .9em;
+	white-space: pre-wrap;
+	word-wrap: break-word;
+}
+
+#drop {
+	margin-top: 1em;
+}
+
+#drop.over textarea {
+	outline: 3px dashed var(--red);
+}
+
+.hint, .note {
+	color: var(--muted);
+	font-size: .9em;
+}
+
+textarea {
+	background: var(--field);
+	color: var(--fg);
+	border: 3px double grey;
+	width: 100%;
+	box-sizing: border-box;
+	display: block;
+	margin: .3em 0 .5em;
+	padding: .7em;
+	resize: vertical;
+	min-height: 10em;
+	tab-size: 4;
+}
+
+#result {
+	margin-top: .5em;
+}
+
+.count {
+	font-size: 1.15em;
+	margin: .4em 0;
+}
+
+strong {
+	display: inline-block;
+	padding: .1em .5em;
+	border: 3px double var(--ok-line);
+	background: var(--ok-bg);
+	font-size: 1.1em;
+	color: var(--bright);
+}
+
+strong.over {
+	border-color: var(--bright);
+	background: var(--bad-bg);
+}
+
+strong.none {
+	font-weight: normal;
+	font-size: .9em;
+	border-color: var(--line);
+	background: var(--field);
+}
+
+#save td.kind {
+	font-weight: bold;
+}
+
+#save td.how {
+	color: var(--muted);
+	font-size: .9em;
+	min-width: 14em;
+}
+
+#save td.n, #save th.n {
+	white-space: nowrap;
+}
+
+#open {
+	padding: 0 .1em;
+}
+
+@media (max-width: 41.99em) {
+
+	#save thead {
+		display: none;
+	}
+
+	#save tr {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		border-bottom: 1px solid var(--line);
+		padding: .4em 0;
+	}
+
+	#save td {
+		border: 0;
+		padding: 0;
+	}
+
+	#save td.n:nth-child(2) {
+		display: none;
+	}
+
+	#save td.how {
+		grid-column: 1 / -1;
+		min-width: 0;
+		margin-top: .2em;
+	}
+
+}
+
+details {
+	margin: 1.2em 0;
+	border-top: 1px solid var(--line);
+	padding-top: .6em;
+}
+
+summary {
+	font-weight: bold;
+	color: var(--bright);
+	cursor: pointer;
+}
+
+.scroll {
+	overflow-x: auto;
+}
+
+table {
+	border-collapse: collapse;
+	margin-top: .5em;
+	font-size: .95em;
+}
+
+th, td {
+	text-align: left;
+	padding: .15em .8em .15em 0;
+	border-bottom: 1px solid var(--line);
+	vertical-align: top;
+}
+
+td.n, th.n {
+	text-align: right;
+}
+
+.char {
+	font-size: 1.2em;
+}
+
+.invisible {
+	color: var(--muted);
+	font-style: italic;
+	font-size: .9em;
+	font-family: sans-serif;
+}
+
+button {
+	border: 1px solid var(--line);
+	padding: .2em .8em;
+	border-radius: .3em;
+	background: var(--field);
+	color: var(--fg);
+	cursor: pointer;
+}
+
+button:disabled {
+	opacity: .6;
+	cursor: progress;
+}
+
+.w3c-summary {
+	font-weight: bold;
+	color: var(--bright);
+	color: var(--bad-line);
+}
+
+.w3c-summary.ok {
+	color: var(--ok-line);
+}
+
+#w3c-results.stale {
+	opacity: .5;
+}
+
+.w3c-group {
+	border-top: 0;
+	margin: .6em 0;
+	padding-top: 0;
+}
+
+.w3c-group ol {
+	padding-left: 1.4em;
+}
+
+.w3c-group li {
+	margin: .5em 0;
+}
+
+.w3c-kind {
+	font-weight: bold;
+	font-size: .8em;
+	text-transform: uppercase;
+	letter-spacing: .03em;
+	padding: 0 .3em;
+	border-radius: .2em;
+	margin-right: .2em;
+	background: var(--bad-bg);
+	color: var(--bright);
+}
+
+.warning .w3c-kind, .note .w3c-kind {
+	background: var(--field);
+	border: 1px solid var(--line);
+}
+
+.extract {
+	display: block;
+	white-space: pre-wrap;
+	background: var(--field);
+	padding: .3em .5em;
+	margin-top: .2em;
+	font-size: .8em;
+}
+
+mark {
+	background: #fd5;
+	color: #000;
+}
+
+#footer {
+	margin-top: 2em;
+	text-align: center;
+}
+
+@media (min-width: 42em) {
+
+	body {
+		max-width: 48em;
+	}
+
+	html {
+		font-size: 1.2em;
+	}
+
+	body {
+		margin: 2em auto;
+		padding: 0 2em 1em;
+	}
+
+}
+
+#total-chars .char {
+	font-size: 1em;
+	color: var(--bright);
+}

@@ -4,8 +4,8 @@
 <title>Taper Code Checker</title>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <meta name=color-scheme content="dark">
-<link rel=stylesheet href="eff.css?v=14">
-<meta name=description content="Counts the bytes of a Taper work, whole and poem code only, and lists ways to make the code smaller, and checks it with the W3C validator.">
+<link rel=stylesheet href="eff.css?v=15">
+<meta name=description content="Counts the bytes of a Taper work, whole and poem code only, and checks it with the W3C validator.">
 <h1>Taper Code Checker</h1>
 <noscript><p><strong>To use this tool, please enable JavaScript and reload the page.</strong></noscript>
 
@@ -18,13 +18,8 @@
 &lt;head>
 	&lt;meta charset="utf-8">
 	&lt;meta name="viewport" content="width=device-width, initial-scale=1">
-	&lt;meta property="og:title" content="Title">
-	&lt;meta property="og:author" content="Author">
-	&lt;meta property="og:type" content="website">
-	&lt;meta property="og:description" content="A poem by Author for Taper #18">
-	&lt;meta property="og:image" content="https://taperzine.org/18/images/title_of_your_work.jpg">
-	&lt;meta property="og:url" content="https://taperzine.org/18/title_of_your_work.html">
-	&lt;meta name="twitter:card" content="summary_large_image">
+	&lt;meta name="author" content="Author">
+	&lt;meta name="description" content="A tiny computational poem by Author for Taper #18">
 	&lt;title>Title (Taper #18)&lt;/title>
 
 &lt;!-- "Title" Copyright (C) 2027 Author
@@ -53,38 +48,39 @@ text, capitalization, and punctuation is consistent across the file.
 
 
 *** POEM TITLE ***
-
+(Poem title goes here)
 
 *** CREATIVE STATEMENT ***
-(Include attribution if your piece involves remixes of or references 
-to past published works.)
+(Briefly write about your inspirations and/or vision for the work.)
 
 
 *** PROCESS STATEMENT ***
-(If you used AI to create your work, please describe your usage here 
-and include details about the model(s) and processes used.)
+(Briefly describe your process in creating the work. Document and 
+attribute any works adapted or referenced. Describe any use of AI in
+the creation of your work, including model(s).)
 
 
-*** ARTIST BIO (UP TO 150 WORDS) ***
-
+*** ARTIST BIO ***
+(Provide a brief artist bio, up to 150 words in length. Use URLs for links.)
 
 
 -->
 
 &lt;style>
-	body { margin:0 ; overflow:hidden }
-	a { color:#00f ; text-decoration:none }
-	header { margin:0 ; padding:0 ; background-color:#fff ; color:#000 ; position:relative ; z-index:1000 }
-	header > h1 { margin:0 ; font-size:12px ; font-family:monospace ; border-bottom:1px #000 solid ; padding:5px 10px ; line-height:17px }
+	body { margin:0 }
+	#nav, #nav *, #nav ::before, #nav ::after { all:revert }
+	#nav { background-color:#fff ; color:#000 ; position:relative ; z-index:1000 }
+	#nav > h1 { margin:0 ; font-size:12px ; font-family:monospace ; border-bottom:1px #000 solid ; padding:5px 10px ; line-height:17px }
+	#nav a { color:#44f ; text-decoration:none }
 &lt;/style>
 &lt;/head>
 &lt;body>
 &lt;header id=nav>
 	&lt;h1>
-		&lt;a href="prev.html">&amp;#x2B05;&lt;/a>&amp;nbsp;
+		&lt;a href="prev.html">&amp;lt;&amp;lt;&lt;/a> &amp;nbsp;
 		&lt;a href="index.html">Taper #18:
-		TBD&lt;/a>, Spring 2027&amp;nbsp;
-		&lt;a href="next.html">&amp;#x2B95;&lt;/a>&lt;br>
+		TBD&lt;/a>, Spring 2027 &amp;nbsp;
+		&lt;a href="next.html">&amp;gt;&amp;gt;&lt;/a>&lt;br>
 		&lt;a href="title_of_your_work.html">"Title"&lt;/a> by
 		&lt;a href="about.html#authorlastname">Author&lt;/a>
 	&lt;/h1>
@@ -103,17 +99,6 @@ and include details about the model(s) and processes used.)
 <p id=fetched class=note role=status aria-live=polite hidden></p>
 <p id=crlf class=note hidden></p>
 
-<details id=save-box open>
-	<summary>Code Minification Opportunities</summary>
-	<p id=save-scope class=note></p>
-	<div class=scroll><table id=save>
-		<thead><tr><th scope=col>Opportunity</th><th scope=col class=n>Found</th><th scope=col class=n>Saves up to</th><th scope=col>Where / how</th></tr></thead>
-		<tbody></tbody>
-	</table></div>
-	<p id=save-none class=note hidden>Nothing found to shorten.</p>
-	<p class=note>These are estimates to point you at places worth a look, not changes to make blindly. Some overlap (renaming an id also shortens <code>getElementById</code> calls), and some can change how a work behaves or looks: check each one by running the work after the change.</p>
-</details>
-
 <details id=w3c-box open>
 	<summary>W3C validation</summary>
 	<p class=note>Checks the whole text (template and poem code) with the W3C’s <a href=https://validator.w3.org/nu/ target=_blank rel=noopener>Nu Html Checker</a>, which also checks CSS inside <code>&lt;style></code> and <code>style</code> attributes. Clicking the button sends the text to validator.w3.org; nothing is sent until you click.</p>
@@ -123,4 +108,4 @@ and include details about the model(s) and processes used.)
 
 <p id=footer>Based on the byte counter by <a href=https://mathiasbynens.be/ target=_blank rel=noopener>Mathias Bynens</a> (<a href=https://github.com/mathiasbynens/mothereff.in target=_blank rel=noopener>original on GitHub</a>, MIT license).<br>
 Developed for Taper by <a href=https://leonardoflores.net/ target=_blank rel=noopener>Leonardo Flores</a> — <a href=https://github.com/leo-elo/tools target=_blank rel=noopener>source on GitHub</a> — <a href=../LICENSE.txt target=_blank rel=noopener>MIT License</a>.</p>
-<script src="eff.js?v=14"></script>
+<script src="eff.js?v=15"></script>

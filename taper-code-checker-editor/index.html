@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang=en>
+<meta charset=utf-8>
+<title>Taper Code Checker: Editor Edition</title>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<meta name=color-scheme content="dark">
+<link rel=stylesheet href="eff.css?v=14">
+<meta name=description content="Counts the bytes of a Taper work, whole and poem code only, and lists ways to make the code smaller, and checks it with the W3C validator.">
+<h1>Taper Code Checker: Editor Edition</h1>
+<noscript><p><strong>To use this tool, please enable JavaScript and reload the page.</strong></noscript>
+
+<div id=drop>
+	<label for=text>Text to count:</label> <span class=hint>(type/paste text or URL, drop a file below, or <a href=# id=open>open a file</a>)</span>
+	<input id=file type=file accept=".html,.htm,.txt,.js,.css,text/*" hidden>
+	<textarea id=text spellcheck=false autofocus>
+&lt;!DOCTYPE html>
+&lt;html lang="en">
+&lt;head>
+	&lt;meta charset="utf-8">
+	&lt;meta name="viewport" content="width=device-width, initial-scale=1">
+	&lt;meta property="og:title" content="Title">
+	&lt;meta name="author" content="Author">
+	&lt;meta name="description" content="A tiny computational poem by Author for Taper #18">
+	&lt;meta property="og:site_name" content="Taper">
+	&lt;meta property="og:type" content="website">
+	&lt;meta property="og:description" content="A tiny computational poem by Author for Taper #18">
+	&lt;meta property="og:image" content="https://taperzine.org/18/images/title_of_your_work.jpg">
+	&lt;meta property="og:url" content="https://taperzine.org/18/title_of_your_work.html">
+	&lt;meta name="twitter:card" content="summary_large_image">
+	&lt;title>Title (Taper #18)&lt;/title>
+
+&lt;!-- "Title" Copyright (C) 2027 Author
+
+Copying and distribution of this file, with or without modification,
+are permitted in any medium without royalty provided the copyright 
+notice and this notice are preserved. This file is offered as-is,
+without any warranty.
+
+This is from Taper #18: TITLE TBD, Spring 2027:
+
+https://taperzine.org/18/title_of_your_work.html
+
+*** BEGIN TEMPLATE INSTRUCTIONS ***
+* All poem code goes between the closing header and closing body
+tags below, and must not exceed 2KB (2048 bytes). Do not place code
+anywhere else in the template.
+* Insert your poem title, creative statement, process statement, and 
+artist bio in the designated areas below, all wrapped to 72 characters,
+and using straight quotes "" and apostrophes '' (no curly quotes).
+* Without removing any template punctuation, insert your author name,
+poem title, and poem filename throughout the template, making sure your
+text, capitalization, and punctuation is consistent across the file.
+* Do not modify the template in any other way.
+*** END TEMPLATE INSTRUCTIONS ***
+
+
+*** POEM TITLE ***
+(Poem title goes here)
+
+*** CREATIVE STATEMENT ***
+(Briefly write about your inspirations and/or vision for the work.)
+
+
+*** PROCESS STATEMENT ***
+(Briefly describe your process in creating the work. Document and 
+attribute any works adapted or referenced. Describe any use of AI in
+the creation of your work, including model(s).)
+
+
+*** ARTIST BIO ***
+(Provide a brief artist bio, up to 150 words in length. Use URLs for links.)
+
+
+-->
+
+&lt;style>
+	body { margin:0 }
+	#nav, #nav *, #nav ::before, #nav ::after { all:revert }
+	#nav { background-color:#fff ; color:#000 ; position:relative ; z-index:1000 }
+	#nav > h1 { margin:0 ; font-size:12px ; font-family:monospace ; border-bottom:1px #000 solid ; padding:5px 160px 5px 10px ; line-height:17px }
+	#nav a { color:#44f ; text-decoration:none }
+	#taper-tools { position:absolute ; top:0 ; right:5px ; bottom:1px ; display:flex ; align-items:center }
+	#nav button, #taper-tools a { min-width:24px ; min-height:24px ; margin-left:5px ; padding:0 ; border:0 ; background:none ; color:#44f ; font:bold 16px monospace ; text-align:center ; cursor:pointer }
+	#taper-modal { box-sizing:border-box ; max-width:min(40em, 100% - 2em) ; max-height:80vh ; padding:10px 20px ; border:1px #000 solid ; font:14px/1.5 monospace }
+	#taper-modal form { float:right }
+	#taper-modal pre { white-space:pre-wrap ; overflow-wrap:anywhere }
+	@media (max-width:480px) {
+		#taper-fullscreen { display:none }
+		#nav > h1 { padding-right:10px }
+		#nav > h1::before { content:"" ; float:right ; width:120px ; height:17px }
+		#taper-tools { bottom:auto ; height:27px }
+	}
+&lt;/style>
+&lt;!-- HEADER TOOLS AND MODAL -->
+&lt;script>
+addEventListener("DOMContentLoaded", () => {
+	// HELPERS
+	const $ = id => document.getElementById(id), root = document.documentElement,
+		modal = $("taper-modal"),
+		el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text }),
+		paras = text => (text || "").trim().split(/\n\s*\n/).filter(Boolean).map(p => p.replace(/\s+/g, " ")),
+		show = (...nodes) => {
+			nodes = nodes.filter(n => n.textContent);
+			modal.setAttribute("aria-label", nodes[0]?.textContent ?? "");
+			$("taper-text").replaceChildren(...nodes);
+			modal.showModal();
+		},
+		about = {};
+	let code = "";
+
+	// FULLSCREEN: WHOLE PAGE
+	$("taper-fullscreen").onclick = () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen();
+
+	// ABOUT MODAL DRAWS FROM AUTHOR STATEMENTS
+	for (const n of document.head.childNodes) if (n.nodeType == 8 &amp;&amp; n.data.includes("*** POEM TITLE ***"))
+		for (let p = n.data.split(/^\*\*\* (.+?) \*\*\*[ \t]*$/m), i = 1; i &lt; p.length; i += 2) about[p[i]] = p[i + 1];
+	$("taper-info").onclick = () => show(
+		el("h2", paras(about["POEM TITLE"]).join(" ")),
+		...["Creative Statement", "Process Statement", "Artist Bio"].flatMap(head => {
+			const p = paras(about[head.toUpperCase()]);
+			return p.length ? [el("h3", head), ...p.map(t => el("p", t))] : [];
+		}));
+
+	// POEM SOURCE CODE
+	for (let n = $("nav").nextSibling; n; n = n.nextSibling)
+		code += n.outerHTML ?? (n.nodeType == 8 ? "&lt;!--" + n.data + "-->" : n.data);
+	if (location.protocol != "file:") fetch(location.href).then(r => r.text()).then(t => {
+		const i = t.indexOf("&lt;/header>", t.indexOf("&lt;body")), j = t.lastIndexOf("&lt;/body>");
+		if (i > -1 &amp;&amp; j > i) code = t.slice(i + 9, j);
+	});
+	$("taper-view").onclick = () => show(el("h2", "Poem source code"), el("pre", code.trim()));
+});
+&lt;/script>
+&lt;/head>
+&lt;body>
+&lt;header id=nav>
+	&lt;h1>
+		&lt;a href="index.html">Taper #18:
+		TBD&lt;/a>, Spring 2027&lt;br>
+		&lt;a href="title_of_your_work.html">"Title"&lt;/a> by
+		&lt;a href="about.html#authorlastname">Author&lt;/a>
+	&lt;/h1>
+	&lt;!-- HEADER TOOLS: SOURCE CODE, ABOUT, FULLSCREEN, PREVIOUS, NEXT -->
+	&lt;div id="taper-tools">
+		&lt;button id="taper-view" aria-label="Poem source code" title="Poem source code">&amp;lt;/&amp;gt;&lt;/button>
+		&lt;button id="taper-info" aria-label="About this poem" title="About this poem">?&lt;/button>
+		&lt;button id="taper-fullscreen" aria-label="Fullscreen" title="Fullscreen">&amp;#x26F6;&lt;/button>
+		&lt;a href="prev.html" aria-label="Previous">&amp;lt;&amp;lt;&lt;/a>
+		&lt;a href="next.html" aria-label="Next">&amp;gt;&amp;gt;&lt;/a>
+	&lt;/div>
+	&lt;!-- MODALS: ABOUT AND SOURCE CODE -->
+	&lt;dialog id="taper-modal" closedby="any">
+		&lt;form method="dialog">&lt;button aria-label="Close" title="Close">&amp;#xD7;&lt;/button>&lt;/form>
+		&lt;div id="taper-text">&lt;/div>
+	&lt;/dialog>
+&lt;/header>
+
+&lt;!-- INSERT POEM CODE HERE: UP TO 2048 BYTES -->
+
+&lt;/body>
+&lt;/html></textarea>
+</div>
+
+<div id=result role=status aria-live=polite>
+	<p class=count>Total: <strong id=total></strong> <span id=total-chars class=note></span></p>
+	<p class=count>Poem code (between &lt;/header> and &lt;/body>): <strong id=taper></strong> <span id=taper-chars class=note></span></p>
+</div>
+<p id=fetched class=note role=status aria-live=polite hidden></p>
+<p id=crlf class=note hidden></p>
+
+<details id=save-box open>
+	<summary>Code Minification Opportunities</summary>
+	<p id=save-scope class=note></p>
+	<div class=scroll><table id=save>
+		<thead><tr><th scope=col>Opportunity</th><th scope=col class=n>Found</th><th scope=col class=n>Saves up to</th><th scope=col>Where / how</th></tr></thead>
+		<tbody></tbody>
+	</table></div>
+	<p id=save-none class=note hidden>Nothing found to shorten.</p>
+	<p class=note>These are estimates to point you at places worth a look, not changes to make blindly. Some overlap (renaming an id also shortens <code>getElementById</code> calls), and some can change how a work behaves or looks: check each one by running the work after the change.</p>
+</details>
+
+<details id=w3c-box open>
+	<summary>W3C validation</summary>
+	<p class=note>Checks the whole text (template and poem code) with the W3C’s <a href=https://validator.w3.org/nu/ target=_blank rel=noopener>Nu Html Checker</a>, which also checks CSS inside <code>&lt;style></code> and <code>style</code> attributes. Clicking the button sends the text to validator.w3.org; nothing is sent until you click.</p>
+	<p><button id=w3c-run type=button>Check with the W3C validator</button> <span id=w3c-status class=note role=status aria-live=polite></span></p>
+	<div id=w3c-results hidden></div>
+</details>
+
+<p id=footer>Based on the byte counter by <a href=https://mathiasbynens.be/ target=_blank rel=noopener>Mathias Bynens</a> (<a href=https://github.com/mathiasbynens/mothereff.in target=_blank rel=noopener>original on GitHub</a>, MIT license).<br>
+Developed for Taper by <a href=https://leonardoflores.net/ target=_blank rel=noopener>Leonardo Flores</a> — <a href=https://github.com/leo-elo/tools target=_blank rel=noopener>source on GitHub</a> — <a href=../LICENSE.txt target=_blank rel=noopener>MIT License</a>.</p>
+<script src="eff.js?v=14"></script>
