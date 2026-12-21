@@ -71,13 +71,8 @@ function pdf(lines) {
 const SECTIONS = [['POEM TITLE', 'poem title'], ['CREATIVE STATEMENT', 'creative statement'], ['PROCESS STATEMENT', 'process statement'], ['ARTIST BIO', 'artist bio']]
 function checkWork(name, text) {
 	const errors = [], h = poemStart(text), b = text.toLowerCase().lastIndexOf('</body>')
-	// TEMPLATE: the Taper #18 template's comment and title header
-	if (!/This is from Taper #18\b/.test(text) || !/\*\*\* BEGIN TEMPLATE INSTRUCTIONS \*\*\*/.test(text))
-		errors.push('it does not use the Taper #18 template (the template comment is missing)')
-	if (!/<header\s+id\s*=\s*["']?nav["']?\s*>\s*<h1>/i.test(text))
-		errors.push('it does not use the Taper #18 template (the title header <header id=nav> is missing)')
-	if (h >= 0 && /<script\b/i.test(text.slice(0, h)))
-		errors.push('it has code outside the poem code (a <script> before </header>; all code goes between </header> and </body>)')
+	// TEMPLATE: every Taper template (any issue, any version) has the title header <header id=nav>
+	const template = /<header\s+id\s*=\s*["']?nav["']?[\s>]/i.test(text)
 	if (h < 0 || b < h) errors.push('the poem code could not be found (no </header> or </body> tag)')
 	else {
 		const bytes = new TextEncoder().encode(text.slice(h + 9, b).trim()).length
@@ -90,7 +85,7 @@ function checkWork(name, text) {
 		else if (head == 'ARTIST BIO' && body.split(/\s+/).length > 150) errors.push('the artist bio is ' + body.split(/\s+/).length + ' words, over the 150-word limit')
 	}
 	errors.push(...codeFlags(text))
-	return errors.map(e => name + ': ' + e)
+	return (template ? [] : ['Taper template not detected.']).concat(errors.map(e => name + ': ' + e))
 }
 
 // FLAGS: code the guidelines rule out, which is also how hostile code usually looks
@@ -127,7 +122,7 @@ form.elements.file.onchange = async () => {
 	if (!f) return
 	if (!/\.html$/i.test(f.name)) return check.innerHTML = '<div class="warn"><strong>Please choose an .html file.</strong></div>'
 	const errors = checkWork(f.name, await f.text())
-	if (!errors.length) return check.textContent = 'Code check: the work uses the Taper #18 template, meets the 2,048-byte limit and has its title, statements and bio, with no flagged code.'
+	if (!errors.length) return check.textContent = 'Code check: the work uses the Taper template, meets the 2,048-byte limit and has its title, statements and bio, with no flagged code.'
 	failed = true
 	submitButton.disabled = true
 	check.innerHTML = '<div class="warn"><strong>This submission does not meet the requirements.</strong><ul></ul>' +
