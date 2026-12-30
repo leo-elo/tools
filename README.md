@@ -2,7 +2,7 @@
 
 Small web tools, published at https://leo-elo.github.io/tools/
 
-MIT License: see `LICENSE.txt`.
+MIT License: see `LICENSE.txt`. Emojicomics is licensed separately (see below).
 
 ## Taper Code Checker (`taper-code-checker/`)
 
@@ -67,3 +67,9 @@ For Taper's editors: the same page as the Taper Code Checker plus the Code Minif
 - `eff.css`: layout, dark mode, phone layout.
 
 No build step and no outside libraries; the only outside service is the W3C checker, used on request.
+
+## Emojicomics (`emojicomics/`)
+
+https://leo-elo.github.io/tools/emojicomics/
+
+A browser based tool for creating comics with emoji. One HTML file, with no outside libraries; the comics it saves are standalone HTML files too. *Emojicomics* © 2026 by [Leonardo Flores](https://leonardoflores.net/) is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), not the MIT License.
