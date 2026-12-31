@@ -153,6 +153,12 @@
   .sphead b { flex: 1; cursor: pointer; white-space: nowrap; }
   .sphead button, .sline button, .sline select { font-size: 0.8125rem; padding: 0.1875rem 0.3125rem; }
   .sline { display: flex; gap: 0.25rem; align-items: flex-start; }
+  .grip { flex: none; align-self: stretch; min-height: 1.625rem; width: 1.125rem; display: grid; place-items: center; color: #aaa; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .grip:hover { color: #fff; }
+  .grip svg { width: 0.625rem; height: 1rem; fill: currentColor; pointer-events: none; }
+  .lifted { opacity: 0.4; }
+  .dropLine { flex: none; height: 0.1875rem; margin: 0 0 0.3125rem; background: #fde801; }
+  .sp .dropLine { margin: 0; }
   .sline select { flex: none; width: 6.6em; }
   .sline textarea { flex: 1; min-width: 0; resize: none; overflow: hidden; box-sizing: border-box; background: #1a1a1a; color: #fff;
     border: 0.0625rem solid #555; padding: 0.25rem 0.375rem; font: 0.875rem/1.4 ui-monospace, Menlo, Consolas, "Courier New", monospace; }
@@ -1239,7 +1245,7 @@ caption {
       const h = document.createElement('div'); h.className = 'sphead';
       const b = document.createElement('b'); b.textContent = 'Panel ' + (n + 1); b.title = 'Select this panel';
       b.onclick = () => { sel = { p: l.p.id, i: 0 }; render(); };
-      h.appendChild(b);
+      h.append(grip('Drag to move this panel, with all that is in it'), b);
       for (const [k, icon] of [['caption', '▭'], ['speech', '💬'], ['thought', '💭'], ['lettering', '💥']]) {
         const a = document.createElement('button'); a.textContent = '+ ' + icon; a.title = 'Add ' + (k === 'lettering' ? 'lettering' : k === 'caption' ? 'a caption' : 'a ' + k + ' balloon') + ' to panel ' + (n + 1);
         a.onclick = () => addText(k, l.p.id); h.appendChild(a);
@@ -1268,9 +1274,76 @@ caption {
     const o = document.createElement('button'); o.textContent = 'Aa'; o.title = 'Format this text'; o.setAttribute('aria-expanded', id === fmt); o.className = id === fmt ? 'on' : '';
     o.onclick = () => { const f = find(id); fmt = fmt === id ? 0 : id; if (f) sel = { p: f.l.p.id, i: id }; render(); };
     x.textContent = '✕'; x.title = 'Delete'; x.onclick = () => removeItem(id);
-    d.append(s, a, o, x);
+    d.append(grip('Drag to move this text, here or to another panel'), s, a, o, x);
     return d;
   }
+  // dragging a box by its grip: a text to another place in the list or to another panel, a panel to another place in the comic
+  function grip(title) {
+    const g = document.createElement('span'); g.className = 'grip'; g.title = title;
+    g.innerHTML = '<svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2" cy="2" r="1.6"/><circle cx="8" cy="2" r="1.6"/><circle cx="2" cy="8" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="2" cy="14" r="1.6"/><circle cx="8" cy="14" r="1.6"/></svg>';
+    return g;
+  }
+  let lift = null;   // the box being dragged: { el, id (a text) or p (a panel), to: where it would go }
+  const dropLine = document.createElement('div'); dropLine.className = 'dropLine';
+  const lower = (list, y) => list.find(d => { const b = d.getBoundingClientRect(); return y < b.top + b.height / 2; });   // the first box below the pointer
+  function aim(y) {
+    const root = $('script'), b = root.getBoundingClientRect(), sps = [...root.querySelectorAll('.sp')];
+    root.scrollTop += y < b.top + 30 ? -10 : y > b.bottom - 30 ? 10 : 0;
+    if (lift.p) { const d = lower(sps, y); lift.to = { before: d ? +d.dataset.p : 0 }; root.insertBefore(dropLine, d || null); return; }
+    const sp = sps.find(d => y < d.getBoundingClientRect().bottom + 4) || sps[sps.length - 1], d = lower([...sp.querySelectorAll('.sline')], y);
+    lift.to = { p: +sp.dataset.p, before: d ? +d.dataset.id : 0 }; sp.insertBefore(dropLine, d || null);
+  }
+  function endLift(drop) {
+    if (!lift) return;
+    const { el, id, p, to } = lift; lift = null;
+    el.classList.remove('lifted'); dropLine.remove();
+    if (!drop || !to) return;
+    commit();
+    if (p) movePanel(p, to.before); else moveText(id, to.p, to.before);
+    commit();
+  }
+  // before: the text it goes in front of in the list (0: the end). Emoji keep their place among what is drawn in the panel
+  function moveText(id, p, before) {
+    const { it, l } = find(id), to = leafOf(p), a = l.p.items;
+    if (before === id) return;
+    if (to === l) {
+      const was = a.filter(i => i.k !== 'emoji'), now = was.filter(i => i !== it), n = before ? now.findIndex(i => i.id === before) : now.length;
+      now.splice(n, 0, it);
+      if (now.every((i, j) => i === was[j])) return;
+      a.forEach((i, j) => { if (i.k !== 'emoji') a[j] = now.shift(); });
+    } else {
+      a.splice(a.indexOf(it), 1);
+      const n = to.p.items.findIndex(i => i.id === before);
+      to.p.items.splice(n < 0 ? to.p.items.length : n, 0, it);
+      if (it.fit) settle(it, to, 8);
+      makeWay(it, to);
+    }
+    sel = { p, i: id }; edit();
+  }
+  // the layout stays, and the panels move along in it; things keep their proportion when the place is clearly larger or smaller
+  function movePanel(id, before) {
+    const ls = LAY.leaves, was = ls.map(l => ({ p: l.p, a: area(l) })), one = was.find(o => o.p.id === id), now = was.filter(o => o !== one);
+    if (before === id) return;
+    now.splice(before ? now.findIndex(o => o.p.id === before) : now.length, 0, one);
+    if (now.every((o, i) => o === was[i])) return;
+    ls.forEach((l, i) => { const k = Math.sqrt(area(l) / now[i].a); l.n.p = now[i].p; if (Math.abs(k - 1) > 0.05) l.n.p.items.forEach(it => scaleItem(it, k)); });
+    sel = { p: id, i: 0 }; resettle(); edit();
+  }
+  $('script').addEventListener('pointerdown', e => {
+    const g = e.target.closest('.grip'); if (!g || e.button) return;
+    e.preventDefault();
+    const line = g.closest('.sline'), el = line || g.closest('.sp');
+    lift = line ? { el, id: +line.dataset.id, y: e.clientY } : { el, p: +el.dataset.p, y: e.clientY };
+    $('script').setPointerCapture(e.pointerId);
+  });
+  $('script').addEventListener('pointermove', e => {
+    if (!lift || (!lift.to && Math.abs(e.clientY - lift.y) < 5)) return;
+    lift.el.classList.add('lifted'); aim(e.clientY);
+  });
+  $('script').addEventListener('pointerup', () => endLift(true));
+  $('script').addEventListener('pointercancel', () => endLift(false));
+  addEventListener('keydown', e => { if (e.key === 'Escape') endLift(false); });
+
   // the size of a text's letters: a balloon that fits itself, or was sized by hand, doesn't grow with them
   function textSize(it, v) { if (it.fit || it.bw) { it.sp = r1(it.sp * v / it.s); it.s = v; } else { scaleItem(it, v / it.s, { ...it }); it.s = v; } }
   // the format of one text; each "All" gives that setting to the other texts too
