@@ -10,6 +10,19 @@
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   button, input, select, textarea { font-size: 0.8333rem; }
   button { cursor: pointer; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  button, label, select, summary, span { touch-action: manipulation; }   /* quick taps don't zoom the page */
+  /* iPhone and iPad: their own buttons, menus and fields (blue words, round shapes) made to look like everywhere else */
+  @supports (-webkit-touch-callout: none) {
+    button, input, select { -webkit-appearance: none; appearance: none; margin: 0; color: #000; background-color: #efefef; border: 1px solid #767676; border-radius: 0.1875rem; }
+    input, select { background-color: #fff; }
+    button:disabled { opacity: 0.4; }
+    #grid select { padding-right: 1.3em; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 0.35em center / 0.65em; }
+    input[type=color]::-webkit-color-swatch-wrapper { padding: 0.125rem; }
+    input[type=color]::-webkit-color-swatch { border: 1px solid #767676; border-radius: 0; }
+  }
+  /* with a finger: Safari zooms into any field with letters under 16px */
+  @media (pointer: coarse) { #grid input, #grid select, #grid textarea { font-size: max(16px, 0.9375rem); } }
   [hidden] { display: none !important; }
 
   /* comic layout: three columns of white-bordered panels with black gutters */
@@ -27,17 +40,20 @@
   /* phones and small windows: one column at a time (the centre first); the script asks for the same sizes (paged) */
   @media (max-width: 600px), (max-height: 500px) and (max-width: 1000px), (max-width: 900px) and (max-height: 600px) {
     html { font-size: clamp(12px, 4.1vw, 22px); }
-    #grid { display: flex; width: 300vw; height: 100vh; height: 100dvh; padding: 0; gap: 0;
-      transform: translateX(calc(var(--page, 1) * -100vw)); transition: transform 0.3s ease; }
-    .col { flex: none; width: 100vw; box-sizing: border-box; padding: 0.625rem 0.625rem 3.625rem; }
-    .pageArrow { display: block; position: fixed; bottom: 0.625rem; z-index: 15; width: 2.75rem; height: 2.375rem;
+    #grid { display: flex; width: 300vw; height: 100vh; height: var(--h, 100dvh); padding: 0; gap: 0;
+      transform: translateX(calc(var(--page, 1) * -100% / 3)); transition: transform 0.3s ease; }
+    .col { flex: none; width: 100vw; box-sizing: border-box; padding: max(0.625rem, env(safe-area-inset-top)) 0.625rem calc(3.625rem + env(safe-area-inset-bottom)); }
+    #grid.typing .col { padding-bottom: 0.625rem; }   /* the keyboard is open: the text gets all the room above it */
+    #grid.typing #emojiPanel { display: none; }
+    .pageArrow { display: block; position: fixed; bottom: calc(0.625rem + env(safe-area-inset-bottom)); z-index: 15; width: 2.75rem; height: 2.375rem;
       font-size: 1.375rem; line-height: 1; background: #000; color: #fff; border: 0.1875rem solid #fff; padding: 0; }
     #pagePrev { left: 0.625rem; } #pageNext { right: 0.625rem; }
   }
   /* the same, lying down: the arrows at the sides, and the page beside its tools */
   @media (max-height: 500px) and (max-width: 1000px) and (min-aspect-ratio: 5/4), (max-width: 900px) and (max-height: 600px) and (min-aspect-ratio: 5/4) {
     html { font-size: clamp(11px, 4vh, 18px); }
-    .col { padding: 0.5rem 3.75rem; }
+    .col { padding: 0.5rem calc(3.75rem + env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) calc(3.75rem + env(safe-area-inset-left)); }
+    #pagePrev { left: calc(0.5rem + env(safe-area-inset-left)); } #pageNext { right: calc(0.5rem + env(safe-area-inset-right)); }
   }
 
   /* left: tools */
@@ -85,7 +101,8 @@
   #page { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
   #page.dropOk { outline: 0.1875rem dashed #fff; }
   #page [data-i] { cursor: grab; }
-  #stage:fullscreen .ui { display: none; }
+  #stage:fullscreen .ui, #stage:fullscreen > svg { display: none; }
+  #stage iframe { width: 100%; height: 100%; border: 0; }
   .gut line { stroke: transparent; }
   .gut:hover line, .gut.on line { stroke: rgba(0, 170, 255, 0.55); }
   .gut circle { fill: #0af; stroke: #fff; opacity: 0; }
@@ -145,8 +162,10 @@
   #modal h2 { margin-top: 0; }
   #modalClose { position: absolute; top: 0.5rem; right: 0.625rem; font-size: 1.125rem; border: none; background: none; }
 
-  /* small windows lying down (after the rest, so that it wins) */
+  /* small windows lying down (after the rest, so that it wins): the emoji beside the text, too */
   @media (max-height: 500px) and (max-width: 1000px) and (min-aspect-ratio: 5/4), (max-width: 900px) and (max-height: 600px) and (min-aspect-ratio: 5/4) {
+    .col:nth-child(3) { flex-direction: row; }
+    .col:nth-child(3) .panel { min-width: 0; }
     .col:nth-child(2) { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 14rem; }
     #titlePanel { grid-area: 1 / 2; text-align: left; } #titlePanel h1 { font-size: 1.1rem; }
     #stagePanel { display: contents; }
@@ -170,7 +189,7 @@
         <button data-add="thought" title="Add a thought balloon to the selected panel">💭 Thought</button>
         <button data-add="caption" title="Add a caption to the selected panel">▭ Caption</button>
         <button data-add="lettering" title="Add lettering to the selected panel">💥 Lettering</button>
-        <button id="undo" title="Undo (⌘Z)" aria-label="Undo">↩</button><button id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↪</button>
+        <button id="undo" title="Undo (⌘Z)" aria-label="Undo">↩︎</button><button id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↪︎</button>
         <label class="tbtn" title="Show or hide the panel numbers (they are only for working: saved comics don't have them)"><input type="checkbox" id="showNums" checked>🔢 Numbers</label>
         <label class="tbtn" title="Show or hide a grid on the selected panel (it is only for working: saved comics don't show it)"><input type="checkbox" id="panelGrid">▦ Grid</label>
         <button id="fullscreen" title="Fullscreen (comic only)" aria-label="Fullscreen (comic only)">⛶</button>
@@ -203,8 +222,8 @@
     </section>
   </div>
 </div>
-<button class="pageArrow" id="pagePrev" aria-label="Previous column">◀</button>
-<button class="pageArrow" id="pageNext" aria-label="Next column">▶</button>
+<button class="pageArrow" id="pagePrev" aria-label="Previous column">◀︎</button>
+<button class="pageArrow" id="pageNext" aria-label="Next column">▶︎</button>
 
 <div id="modal">
   <div class="box">
@@ -484,24 +503,47 @@
     const join = (d, k, w) => k.length === 1 ? k[0] : { d, k, w: w.map(r4), t: w.slice(1).map(() => 0) };
     doc.tree = join('r', best.way.map(([i, j]) => join('c', was.slice(i, j).map(l => ({ p: l.p })), asp.slice(i, j))), best.sums.map(v => 1 / v));
   }
-  // goes into saved comics: fits the page to the window, or sets its panels in as many rows as fill it best; if the words would be too small to read, the page scrolls
+  // goes into saved comics: sets the panels, whole and in their order, in the rows that fill the window best (the last place in a row can hold two or three, one under the other);
+  // if the words would be too small to read, the page scrolls. o.s: each panel's smallest letters
   function fitToScreen(o) {
     const svg = document.querySelector('svg'), parts = [...svg.querySelectorAll('[data-b]')], box = parts.map(p => p.dataset.b.split(' ').map(Number)), over = [...svg.querySelectorAll('[data-o]')], bg = svg.querySelector('rect');
-    const W = o.w - 2 * o.m, plans = [{ h: o.h, min: 1, tall: Math.max(...box.map(b => b[3])) }];
-    for (const way of packRows(box.map(b => b[2] / b[3]))) {
-      const at = []; let y = o.m, min = Infinity, tall = 0;
-      for (const [i, j] of way) {
-        const h = (W - o.g * (j - i - 1)) / box.slice(i, j).reduce((a, b) => a + b[2] / b[3], 0); let x = o.m;
-        for (let n = i; n < j; n++) { const k = h / box[n][3]; at.push([x - box[n][0] * k, y - box[n][1] * k, k]); x += box[n][2] * k + o.g; min = Math.min(min, k); }
-        y += h + o.g; tall = Math.max(tall, h);
+    const W = o.w - 2 * o.m, N = box.length, asp = box.map(b => b[2] / b[3]), plans = [{ h: o.h, ks: box.map(() => 1), tall: Math.max(...box.map(b => b[3])) }], seen = new Set();
+    // panels i to j in a row, the last m of them in a pile: how tall it is, and how wide the pile
+    const row = (i, j, m) => {
+      const one = asp.slice(i, j - m).reduce((a, b) => a + b, 0), pile = 1 / asp.slice(j - m, j).reduce((a, b) => a + 1 / b, 0), free = W - o.g * (j - i - m);
+      const h = (free + o.g * (m - 1) * pile) / (one + pile);
+      return { i, j, m, h, pw: (h - o.g * (m - 1)) * pile };
+    };
+    const rows = [];
+    for (let i = 0; i < N; i++) for (let j = i + 1; j <= N; j++) for (let m = 1; m === 1 || m <= 3 && m < j - i; m++) { const q = row(i, j, m); if (q.h > 0 && q.pw > 0) rows.push(q); }
+    // every way to share out the panels; with many panels, the most even one for rows of about each height
+    const ways = [], all = (i, way) => { if (i === N) ways.push(way); else for (const q of rows) if (q.i === i) all(q.j, [...way, q]); };
+    const hs = rows.map(q => q.h), low = Math.min(...hs), high = Math.max(...hs);
+    if (N < 9) all(0, []);
+    else for (let t = 0; t <= 30; t++) {
+      const goal = low * (high / low) ** (t / 30), best = Array(N + 1).fill(null); best[0] = { c: 0, way: [] };
+      for (const q of rows) if (best[q.i]) { const c = best[q.i].c + Math.log(q.h / goal) ** 2 * (q.j - q.i); if (!best[q.j] || c < best[q.j].c - 1e-9) best[q.j] = { c, way: [...best[q.i].way, q] }; }
+      const way = best[N] && best[N].way, key = way && way.map(q => q.j + '.' + q.m).join();
+      if (way && !seen.has(key)) { seen.add(key); ways.push(way); }
+    }
+    for (const way of ways) {
+      const at = [], ks = []; let y = o.m, tall = 0;
+      const put = (n, x, y, k) => { ks.push(k); at.push([x - box[n][0] * k, y - box[n][1] * k, k]); };
+      for (const q of way) {
+        let x = o.m, v = y;
+        for (let n = q.i; n < q.j - q.m; n++) { const k = q.h / box[n][3]; put(n, x, y, k); x += box[n][2] * k + o.g; }
+        for (let n = q.j - q.m; n < q.j; n++) { const k = q.pw / box[n][2]; put(n, x, v, k); v += box[n][3] * k + o.g; }
+        y += q.h + o.g; tall = Math.max(tall, q.h);
       }
-      if (min > 0) plans.push({ at, h: y - o.g + o.m, min, tall });
+      plans.push({ at, ks, h: y - o.g + o.m, tall });
     }
     const place = () => {
-      const w = document.documentElement.clientWidth, h = window.innerHeight, need = 11 / o.s, top = (list, f) => list.reduce((a, b) => f(b) > f(a) ? b : a);
-      for (const p of plans) { p.k = Math.min(w / o.w, h / p.h); p.long = Math.min(w / o.w, h / p.tall); }
-      const whole = plans.filter(p => p.k * p.min >= need), long = plans.filter(p => p.long * p.min >= need);
-      const p = whole.length ? top(whole, p => p.k * p.k * p.h * (p.at ? 1 : 1.15)) : long.length ? top(long, p => -p.h * p.long) : top(plans, p => p.long * p.min), k = whole.length ? p.k : p.long;
+      const w = document.documentElement.clientWidth, h = window.innerHeight, top = (list, f) => list.reduce((a, b) => f(b) > f(a) ? b : a);
+      const need = box.map((b, n) => Math.min(11 / o.s[n], 0.95 * Math.min(w / o.w * W / b[2], h / b[3])));   // readable, or as large as this window can show that panel
+      const reads = (p, k) => Math.min(...p.ks.map((q, n) => k * q / need[n]));
+      for (const p of plans) { p.k = Math.min(w / o.w, h / p.h); p.long = Math.min(w / o.w, h / p.tall); p.even = Math.sqrt(Math.min(...p.ks) / Math.max(...p.ks)); }
+      const whole = plans.filter(p => reads(p, p.k) >= 1), long = plans.filter(p => reads(p, p.long) >= 1);
+      const p = whole.length ? top(whole, p => p.k * p.k * p.h * (p.at ? p.even : 1.05)) : long.length ? top(long, p => -p.h * p.long) : top(plans, p => reads(p, p.long)), k = whole.length ? p.k : p.long;
       const move = (g, n) => { if (p.at) g.setAttribute('transform', `translate(${p.at[n][0]} ${p.at[n][1]}) scale(${p.at[n][2]})`); else g.removeAttribute('transform'); };
       parts.forEach(move); over.forEach(g => move(g, +g.dataset.o));
       svg.setAttribute('viewBox', `0 0 ${o.w} ${p.h}`); bg.setAttribute('height', p.h);
@@ -846,6 +888,11 @@
   const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;   // the size everything is measured by
   const paged = () => matchMedia('(max-width: 600px), (max-height: 500px) and (max-width: 1000px), (max-width: 900px) and (max-height: 600px)').matches;   // one column at a time
   let unit = 1, drag = null;   // unit: page units per screen pixel, in proportion to the window
+  // where the page is on the screen, and how many page units a pixel is (worked out here: Safari's getScreenCTM can miss that the columns slide)
+  function onScreen() { const b = page.getBoundingClientRect(), k = Math.max(doc.w / b.width, doc.h / b.height); return { k, x: b.left + (b.width - doc.w / k) / 2, y: b.top + (b.height - doc.h / k) / 2 }; }
+  const touch = matchMedia('(pointer: coarse)').matches, slop = touch ? 8 : 3;   // with a finger: larger handles, and a tap may wander more before it's a drag
+  // the handle that turns something is over it (1), or under it (-1) when it would be off the top of the page
+  const turnUp = (it, y, h, u) => Math.abs(it.rot) < 90 && y - h - 29 * u < 0 && y + h + 29 * u < doc.h ? -1 : 1;
   function overlay() {
     const u = unit; let s = '';
     const l = curLeaf();
@@ -869,9 +916,11 @@
     }
     const f = sel.i && find(sel.i);
     if (f) {
-      const { it } = f, [x, y] = at(it, f.l), b = boxes.get(it.id), w = b.w / 2 + 5 * u, h = b.h / 2 + 5 * u, sw = r1(1.5 * u);
+      const u = unit * (touch ? 1.3 : 1), room = touch ? 20 * u : 0;
+      const { it } = f, [x, y] = at(it, f.l), b = boxes.get(it.id), w = Math.max(room, b.w / 2 + 5 * u), h = Math.max(room, b.h / 2 + 5 * u), sw = r1(1.5 * u), up = turnUp(it, y, h, u);
       s += `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${it.rot})" stroke="#000" stroke-width="${sw}"><rect x="${r1(-w)}" y="${r1(-h)}" width="${r1(2 * w)}" height="${r1(2 * h)}" fill="none" stroke="#0af" pointer-events="none"/>`
-        + `<line x1="0" y1="${r1(-h)}" x2="0" y2="${r1(-h - 20 * u)}" stroke="#0af"/><circle data-h="rot" cx="0" cy="${r1(-h - 22 * u)}" r="${r1(7 * u)}" fill="#fff" style="cursor:grab"><title>Turn</title></circle>`
+        + (touch ? `<rect data-i="${it.id}" x="${r1(-w)}" y="${r1(-h)}" width="${r1(2 * w)}" height="${r1(2 * h)}" fill="transparent" stroke="none"/>` : '')
+        + `<line x1="0" y1="${r1(-h * up)}" x2="0" y2="${r1((-h - 20 * u) * up)}" stroke="#0af"/><circle data-h="rot" data-up="${up}" cx="0" cy="${r1((-h - 22 * u) * up)}" r="${r1(7 * u)}" fill="#fff" style="cursor:grab"><title>Turn</title></circle>`
         + `<rect data-h="size" x="${r1(w - 6 * u)}" y="${r1(h - 6 * u)}" width="${r1(13 * u)}" height="${r1(13 * u)}" fill="#fff" style="cursor:nwse-resize"><title>Size</title></rect>`
         + (it.w ? `<rect data-h="width" x="${r1(w - 4 * u)}" y="${r1(-9 * u)}" width="${r1(8 * u)}" height="${r1(18 * u)}" fill="#fff" style="cursor:ew-resize"><title>Width</title></rect>` : '')
         + (it.tail && it.tx !== undefined && it.k !== 'caption' ? `<circle data-h="tail" cx="${it.tx}" cy="${it.ty}" r="${r1(8 * u)}" fill="#fd0" style="cursor:move"><title>Aim the tail</title></circle>` : '') + '</g>';
@@ -881,7 +930,7 @@
   function render() {
     relay();
     page.setAttribute('viewBox', `0 0 ${doc.w} ${doc.h}`);
-    const m = page.getScreenCTM(); unit = m && m.a ? rem() / 16 / m.a : 1;
+    const { k } = onScreen(); unit = isFinite(k) ? k * rem() / 16 : 1;
     page.innerHTML = comic(true) + overlay();
     const it = curItem(); if (it && it.fit && !sigs.has(it.id)) sigs.set(it.id, sigOf(it));
     refresh(); syncText();
@@ -1001,7 +1050,7 @@ caption {
   function reorder(front) { const f = sel.i && find(sel.i); if (!f) return; const a = f.l.p.items; a.splice(a.indexOf(f.it), 1); if (front) a.push(f.it); else a.unshift(f.it); edit(); }
 
   // ---- Working on the page ----
-  const pt = e => { const m = page.getScreenCTM().inverse(); return [e.clientX * m.a + m.e, e.clientY * m.d + m.f]; };
+  const pt = e => { const { k, x, y } = onScreen(); return [(e.clientX - x) * k, (e.clientY - y) * k]; };
   const under = (x, y) => LAY.leaves.find(l => inside(l.poly, x, y));
   let lastTap = { id: 0, t: 0 };
   page.addEventListener('pointerdown', e => {
@@ -1011,14 +1060,14 @@ caption {
     if (e.target.closest('[data-x]')) { e.preventDefault(); return deleteBorder(); }
     picked = null;
     const [x, y] = pt(e), t = e.target, h = t.closest('[data-h]'), g = t.closest('[data-g]'), i = t.closest('[data-i]'), p = t.closest('[data-p]');
-    if (h) { const f = find(sel.i), c = at(f.it, f.l); drag = { h: h.dataset.h, it: f.it, c, was: { ...f.it }, x, y, box: isBalloon(f.it) && textBox(f.it) }; }
+    if (h) { const f = find(sel.i), c = at(f.it, f.l); drag = { h: h.dataset.h, up: +h.dataset.up || 1, it: f.it, c, was: { ...f.it }, x, y, box: isBalloon(f.it) && textBox(f.it) }; }
     else if (g) { const gi = +g.dataset.g, q = LAY.guts[gi], c = q.col; sel.i = 0; picked = { n: q.n, i: q.i, f: clamp(c ? (y - q.fr.y) / q.fr.h : (x - q.fr.x) / q.fr.w, 0.001, 0.999) }; drag = { gut: gi, end: g.dataset.end, x, y, A: LAY.guts[gi].A.slice(), B: LAY.guts[gi].B.slice() }; }
     else if (i) {
       const f = find(+i.dataset.i), c = at(f.it, f.l);
       sel = { p: f.l.p.id, i: f.it.id };
-      if (lastTap.id === f.it.id && e.timeStamp - lastTap.t < 400 && f.it.k !== 'emoji') { lastTap.t = 0; render(); e.preventDefault(); addEventListener('pointerup', () => focusText(f.it.id), { once: true }); return; }
-      lastTap = { id: f.it.id, t: e.timeStamp };
-      drag = { it: f.it, dx: c[0] - x, dy: c[1] - y, x, y };
+      const twice = lastTap.id === f.it.id && e.timeStamp - lastTap.t < 400 && f.it.k !== 'emoji';   // opens its text, unless it turns into a drag
+      lastTap = { id: f.it.id, t: twice ? 0 : e.timeStamp };
+      drag = { it: f.it, dx: c[0] - x, dy: c[1] - y, x, y, twice };
     } else { if (p) sel.p = +p.dataset.p; sel.i = 0; }
     if (drag) page.setPointerCapture(e.pointerId);
     e.preventDefault(); render(); showSelected();
@@ -1026,10 +1075,10 @@ caption {
   page.addEventListener('pointermove', e => {
     if (!drag) return;
     const [x, y] = pt(e), it = drag.it;
-    if (drag.gut !== undefined) { if (!drag.on && Math.hypot(x - drag.x, y - drag.y) < 3 * unit) return; drag.on = true; return moveGutter(x, y); }
+    if (drag.gut !== undefined) { if (!drag.on && Math.hypot(x - drag.x, y - drag.y) < slop * unit) return; drag.on = true; return moveGutter(x, y); }
     if (drag.h) {
       const a = -it.rot * Math.PI / 180, vx = x - drag.c[0], vy = y - drag.c[1], lx = vx * Math.cos(a) - vy * Math.sin(a), ly = vx * Math.sin(a) + vy * Math.cos(a);
-      if (drag.h === 'rot') { let d = Math.round(Math.atan2(vx, -vy) * 180 / Math.PI); for (const q of [-180, -90, 0, 90, 180]) if (Math.abs(d - q) < 4) d = q; it.rot = d; }
+      if (drag.h === 'rot') { let d = Math.round(Math.atan2(vx * drag.up, -vy * drag.up) * 180 / Math.PI); for (const q of [-180, -90, 0, 90, 180]) if (Math.abs(d - q) < 4) d = q; it.rot = d; }
       else if (drag.h === 'tail') { it.tx = r1(lx); it.ty = r1(ly); }
       else if (drag.box) {   // a balloon gets the size it is given, whatever is around it; its text keeps its size and wraps to it
         const [f, px, py] = pads(it), ox = drag.x - drag.c[0], oy = drag.y - drag.c[1], hx = Math.abs(ox * Math.cos(a) - oy * Math.sin(a)), hy = Math.abs(ox * Math.sin(a) + oy * Math.cos(a));
@@ -1039,7 +1088,7 @@ caption {
       }
       else scaleItem(it, clamp(Math.hypot(vx, vy) / (Math.hypot(drag.x - drag.c[0], drag.y - drag.c[1]) || 1), 6 / drag.was.s, 4000 / drag.was.s), drag.was);
     } else {
-      if (!moving && Math.hypot(x - drag.x, y - drag.y) < 3 * unit) return;
+      if (!moving && Math.hypot(x - drag.x, y - drag.y) < slop * unit) return;
       moving = it.id;
       const l = find(it.id).l;
       let cx = x + drag.dx, cy = y + drag.dy;
@@ -1073,7 +1122,9 @@ caption {
       makeWay(f.it, l);
     } else if (drag.gut !== undefined) { if (drag.on) resettle(); }
     else if (drag.h === 'rot' && drag.it.fit) settle(drag.it, find(drag.it.id).l, 8);
+    const write = !moving && drag.twice && drag.it.id;
     drag = null; moving = 0; render(); commit();
+    if (write) focusText(write);
   }
   page.addEventListener('pointerup', endDrag);
   page.addEventListener('pointercancel', endDrag);
@@ -1200,11 +1251,12 @@ caption {
     ctl = was;
     return g;
   }
+  function showLine(d) { const s = $('script'), a = d.getBoundingClientRect(), b = s.getBoundingClientRect(); if (a.top < b.top) s.scrollTop += a.top - b.top - 8; else if (a.bottom > b.bottom) s.scrollTop += Math.min(a.top - b.top, a.bottom - b.bottom) + 8; }
   function focusText(id) {
     if (paged()) setPage(2);
-    for (const d of lines()) if (+d.dataset.id === id) { const a = d.querySelector('textarea'); a.focus({ preventScroll: true }); d.scrollIntoView({ block: 'nearest' }); if (find(id).it.k === 'lettering') a.select(); }
+    for (const d of lines()) if (+d.dataset.id === id) { const a = d.querySelector('textarea'); a.focus({ preventScroll: true }); showLine(d); if (find(id).it.k === 'lettering') a.select(); }
   }
-  function showSelected() { const d = $('script').querySelector('.sline.on') || $('script').querySelector('.sp.on'); if (d && !paged()) d.scrollIntoView({ block: 'nearest' }); }
+  function showSelected() { const d = $('script').querySelector('.sline.on') || $('script').querySelector('.sp.on'); if (d && !paged()) showLine(d); }
 
   // ---- The tools ----
   const tools = $('toolsPanel');
@@ -1270,7 +1322,7 @@ caption {
     add('Other social media', social(false));
     add('Pages', Object.keys(SHAPES).map(k => [k, k]));
   }
-  row(gPage, 'Panels', toggle('Rearrange to fit', 'Saved comics set their panels in other rows to suit each screen, and so does the page here when it gets a very different shape', () => doc.flow, v => doc.flow = v));
+  row(gPage, 'Panels', toggle('Rearrange to fit', 'Saved comics and the fullscreen view set their panels in other rows to suit each screen, and so does the page here when it gets a very different shape', () => doc.flow, v => doc.flow = v));
   color(gPage, 'Gutter color', () => doc.gc, v => doc.gc = v);
   num(gPage, 'Gutter', () => doc.gutter, v => doc.gutter = v, { step: 2, min: 0, max: 150, title: 'Width of the gutters' });
   num(gPage, 'Margin', () => doc.margin, v => doc.margin = v, { step: 2, min: 0, max: 200, title: 'Space around the panels' });
@@ -1418,7 +1470,7 @@ caption {
     }
     num(g, 'Opacity %', ...val('op'), { step: 10, min: 0, max: 100 });
     const r = row(g, '');
-    if (it.k === 'emoji') r.append(toggle('↔ Flip', 'Mirror the emoji', ...val('flip')));
+    if (it.k === 'emoji') r.append(toggle('↔︎ Flip', 'Mirror the emoji', ...val('flip')));
     if (it.k === 'speech' || it.k === 'thought') r.append(toggle('Tail', 'Show the tail (drag its yellow handle on the page to aim it)', ...val('tail')));
     if (isBalloon(it)) r.append(toggle('Fit to space', 'Wrap and grow in the free space of the panel, clear of everything else in it. Resizing the balloon turns this off', ...val('fit')));
     r.append(toggle('Over the border', 'Let it go past the edges of its panel', ...val('over')));
@@ -1516,9 +1568,9 @@ caption {
   const svgText = (size, parts) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${doc.w} ${doc.h}"${size || ''}>${comic(false, parts)}</svg>`;
   function htmlText(title) {
     relay();
-    const json = JSON.stringify(doc).replace(/--/g, '-\\u002d'), sizes = LAY.leaves.flatMap(l => l.p.items.filter(it => isBalloon(it) && it.t).map(it => it.s));
-    const fit = doc.flow ? `<scr` + `ipt>\n${packRows}\n(${fitToScreen})(${JSON.stringify({ w: +doc.w, h: +doc.h, m: +doc.margin, g: +doc.gutter, s: sizes.length ? Math.min(...sizes) : 24 })});\n<\/script>\n` : '';
-    return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title)}</title>\n<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n</style>\n</head>\n<body>\n${svgText('', doc.flow)}\n<!-- Emojicomics settings (Load reads these back)\n${json}\n-->\n${fit}</body>\n</html>\n`;
+    const json = JSON.stringify(doc).replace(/--/g, '-\\u002d'), sizes = LAY.leaves.map(l => Math.min(36, ...l.p.items.filter(it => isBalloon(it) && it.t).map(it => +it.s)));
+    const fit = doc.flow ? `<scr` + `ipt>\n(${fitToScreen})(${JSON.stringify({ w: +doc.w, h: +doc.h, m: +doc.margin, g: +doc.gutter, s: sizes })});\n<\/script>\n` : '';
+    return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title)}</title>\n<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  body { display: flow-root; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n</style>\n</head>\n<body>\n${svgText('', doc.flow)}\n<!-- Emojicomics settings (Load reads these back)\n${json}\n-->\n${fit}</body>\n</html>\n`;
   }
   // the first letters of the first words and emoji names, in reading order
   function suggestedName() {
@@ -1550,6 +1602,11 @@ caption {
     }
     return dir;
   }
+  // phones: the share sheet can put the picture in Photos or in another app; false if it can't open, and then the picture is downloaded
+  async function shared(file) {
+    if (!navigator.canShare || !navigator.canShare({ files: [file] })) return false;
+    try { await navigator.share({ files: [file] }); return true; } catch (e) { if (e.name === 'AbortError') throw e; return false; }
+  }
   async function saveAs(ext, make, button) {
     let name = prompt('Save in emojicomics as:', suggestedName() + ext);
     if (!name) return;
@@ -1560,6 +1617,7 @@ caption {
       if (dir && await dir.getFileHandle(name).then(() => true, () => false) && !confirm(name + ' already exists in emojicomics. Replace it?')) return;
       const blob = await make(name.slice(0, -ext.length));
       if (dir) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(blob); await w.close(); }
+      else if (ext === '.png' && touch && await shared(new File([blob], name, { type: 'image/png' }))) {}
       else { const a = el('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
       button.textContent = 'Saved'; setTimeout(() => { button.textContent = label; }, 1200);
     } catch (e) { if (e.name !== 'AbortError') alert('Could not save: ' + e.message); }
@@ -1593,6 +1651,12 @@ caption {
   $('newComic').onclick = () => { commit(); newDoc(); render(); drawThumbs(); commit(); };   // Undo brings the last one back
 
   // ---- Fullscreen, about, phone paging ----
+  // the comic alone, fullscreen: shown as its saved file would be on this screen
+  $('stage').addEventListener('fullscreenchange', () => {
+    const on = document.fullscreenElement === $('stage'), f = $('stage').querySelector('iframe');
+    if (f) f.remove();
+    if (on) { const n = el('iframe', { srcdoc: htmlText('') }); $('stage').append(n); }
+  });
   for (const [b, target] of [['fullscreen', $('stage')], ['fullscreenAll', document.documentElement]]) {
     if (!document.fullscreenEnabled) $(b).hidden = true;
     $(b).onclick = () => document.fullscreenElement ? document.exitFullscreen() : target.requestFullscreen().catch(() => {});
@@ -1604,6 +1668,16 @@ caption {
   function setPage(p) { pageNo = (p + 3) % 3; $('grid').style.setProperty('--page', pageNo); }
   $('pagePrev').onclick = () => setPage(pageNo - 1);
   $('pageNext').onclick = () => setPage(pageNo + 1);
+
+  // the keyboard of a phone: the tool shrinks to what is left above it, and the text being written stays in view
+  if (touch && window.visualViewport) {
+    const v = visualViewport, writing = () => document.activeElement && document.activeElement.closest('#script') && document.activeElement.tagName === 'TEXTAREA';
+    const fit = () => { if (v.scale > 1.01 || !paged()) return; $('grid').style.setProperty('--h', v.height + 'px'); scrollTo(0, 0); render(); if (writing()) showLine(document.activeElement.closest('.sline')); };
+    v.addEventListener('resize', fit);
+    addEventListener('orientationchange', () => setTimeout(() => { $('grid').style.removeProperty('--h'); fit(); }, 300));
+    $('script').addEventListener('focusin', () => { if (writing()) { $('grid').classList.add('typing'); showLine(document.activeElement.closest('.sline')); } });
+    addEventListener('focusout', () => setTimeout(() => { if (!writing()) { $('grid').classList.remove('typing'); scrollTo(0, 0); } }, 300));   // later, so that a tap on a button isn't lost
+  }
 
   // ---- Start: the comic left in this browser, or a new one ----
   newDoc();
