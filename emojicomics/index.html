@@ -341,7 +341,7 @@
     like ? { fill: like.fill, c1: like.c1, c2: like.c2, border: like.border, bc: like.bc, bw: like.bw, round: like.round, off: like.off } : {}, { items: [] });
   const plant = t => t ? { d: t.d, w: t.w.slice(), t: t.t.slice(), k: t.k.map(plant) } : { p: null };   // a fresh copy of a layout
   function newDoc() {
-    doc = { v: FORMAT, n: 1, shape: 'Instagram portrait', w: 1080, h: 1350, gutter: 18, margin: 30, gc: '#ffffff', ob: 5, oc: '#000000', cr: notice(), flow: true, tree: plant(LAYOUTS[14][1]), spare: [] };
+    doc = { v: FORMAT, n: 1, shape: 'Instagram portrait', w: 1080, h: 1350, gutter: 18, margin: 30, gc: '#000000', ob: 5, oc: '#000000', cr: notice(), flow: true, tree: plant(LAYOUTS[14][1]), spare: [] };
     for (const l of layout(doc).leaves) l.n.p = newPanel();
     sel = { p: 0, i: 0 };
   }
