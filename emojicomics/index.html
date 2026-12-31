@@ -334,7 +334,7 @@
   const SHAPES = { 'Comic book page': [1000, 1500], 'Letter page': [1100, 1424], Square: [1200, 1200], '4:3': [1400, 1050], '3:4': [1050, 1400], '16:9': [1600, 900], 'Newspaper strip': [1800, 600], 'Phone 9:19.5': [800, 1733] };
   // sizes for sharing: the page is measured in the image's own pixels, and the PNG comes out at exactly that size
   const SOCIAL = {
-    'Instagram portrait': [1080, 1350, '4:5'], 'Instagram tall': [1080, 1440, '3:4'], 'Instagram square': [1080, 1080, '1:1'], 'Instagram landscape': [1080, 566, '1.91:1'], 'Story or Reel': [1080, 1920, '9:16'],
+    'Instagram landscape': [1080, 566, '1.91:1'], 'Instagram portrait': [1080, 1350, '4:5'], 'Instagram tall': [1080, 1440, '3:4'], 'Instagram square': [1080, 1080, '1:1'], 'Story or Reel': [1080, 1920, '9:16'],
     'Facebook or LinkedIn portrait': [1080, 1350, '4:5'], 'Pinterest pin': [1000, 1500, '2:3'], 'X or Bluesky landscape': [1600, 900, '16:9'], 'Link preview': [1200, 630, '1.91:1'] };
 
   let doc, sel = { p: 0, i: 0 }, LAY;   // sel: the ids of the selected panel and item (0 = none)
@@ -342,7 +342,7 @@
     like ? { fill: like.fill, c1: like.c1, c2: like.c2, border: like.border, bc: like.bc, bw: like.bw, round: like.round, off: like.off } : {}, { items: [] });
   const plant = t => t ? { d: t.d, w: t.w.slice(), t: t.t.slice(), k: t.k.map(plant) } : { p: null };   // a fresh copy of a layout
   function newDoc() {
-    doc = { v: FORMAT, n: 1, shape: 'Instagram portrait', w: 1080, h: 1350, gutter: 18, margin: 30, gc: '#000000', ob: 5, oc: '#000000', cr: notice(), flow: true, tree: plant(LAYOUTS[14][1]), spare: [] };
+    doc = { v: FORMAT, n: 1, shape: 'Instagram landscape', w: 1080, h: 566, gutter: 18, margin: 30, gc: '#000000', ob: 5, oc: '#000000', cr: notice(), flow: true, tree: plant(LAYOUTS[14][1]), spare: [] };
     for (const l of layout(doc).leaves) l.n.p = newPanel();
     sel = { p: 0, i: 0 };
   }
