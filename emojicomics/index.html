@@ -247,6 +247,7 @@
     <p><b>Panels:</b> pick a layout, or split and remove panels. Drag a gutter to resize the panels beside it, or drag the dots near its ends to slant it. Click a gutter to change its width or delete the border there, which joins the panels. Panels are numbered from the top left to the bottom right.</p>
     <p><b>Emoji:</b> click one to add it to the selected panel, or drag it to any panel or into a text box.</p>
     <p><b>Animation:</b> select an emoji and give it a motion, a journey, or both. On a journey, its panel is a window: the emoji comes from behind the border, and goes behind it. 🎬 plays or stops the animations while you work; saved comics always play them, and a PNG shows everything in its place.</p>
+    <p><b>Shortcodes:</b> in any text, <b>[f]</b>words<b>[/f]</b> makes the letters float away and come back. [b]…[/b] is bold, [i]…[/i] italic, [u]…[/u] underline and [s]…[/s] strikethrough. They can go one inside another.</p>
     <p><b>On the page:</b> drag things to move them, also from one panel to another. The square handle resizes, the round one turns, the side one changes a balloon's width, and the yellow one aims its tail. New balloons and captions wrap and grow in the free space around them; one resized by hand keeps the size you give it, until you turn on Fit to space again. The grid of a panel holds what you drag to its points while Snap is on. Double-click a balloon to write in it.</p>
     <p><b>Keys:</b> arrows move the selection, Delete removes it, ⌘D duplicates it, ⌘Z undoes.</p>
     <p><i>Emojicomics</i> © 2026 by <a href="https://leonardoflores.net" target="_blank" rel="noopener">Leonardo Flores</a> is licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="license noopener">CC BY-NC-SA 4.0</a></p>
@@ -278,7 +279,7 @@
   // - a new setting: add it to ABSENT with the value that keeps the old look (not the value new things start with)
   // - a setting renamed, removed or meaning something else: raise FORMAT by 1 and add UPGRADES[old number], which changes a comic from that format to the next
   // Never edit or remove an UPGRADES step or an ABSENT value once comics have been saved.
-  const FORMAT = 6;
+  const FORMAT = 7;
   // the copyright notice comics start with: Leo's, or the last one written with Customize in this browser, with the year brought up to date
   const NOTICE = 'emojicomics-copyright', NAMELESS = /^\s*(©\s*(20\d\d)?)?\s*$/;
   function notice() {
@@ -294,7 +295,10 @@
     2: d => { d.flow = true; },   // every comic rearranges to fit the screen (it can still be turned off)
     3: d => { d.flow = true; },   // also the ones saved with it off in format 3
     4: d => { d.cr = notice(); },   // every comic has a copyright notice (it can be changed or emptied)
-    5: d => { if (d.cr && NAMELESS.test(d.cr)) d.cr = notice(); }   // notices with only a year get the name
+    5: d => { if (d.cr && NAMELESS.test(d.cr)) d.cr = notice(); },   // notices with only a year get the name
+    6: d => {   // [f]…[/f] and the like became shortcodes: in older comics they were only words, and stay so (an invisible character after the bracket)
+      for (const p of panelsOf(d)) for (const it of p.items) if (it.t && /\[\/[bisuf]\]/i.test(it.t)) it.t = it.t.replace(/\[(?=\/?[bisuf]\])/gi, '[\u2060');
+    }
   };
   // (a split's own gutter widths, g, are optional: without them its gutters have the page's width)
   const ABSENT = { page: { spare: [], flow: false, ob: 0, oc: '#000000', cr: '' }, panel: { off: '', grid: false, snap: true, gn: 8 }, emoji: { mo: '', ms: 100, ma: 100, tr: '', td: 0, ts: 4, wait: 0 },
@@ -675,19 +679,54 @@
   const mctx = document.createElement('canvas').getContext('2d');
   const setFont = it => mctx.font = `${it.i ? 'italic ' : ''}${it.b ? 'bold ' : ''}${it.s}px ${fontOf(it)}`;
   const fontAttr = it => `font-family="${fontOf(it)}" font-size="${it.s}"${it.b ? ' font-weight="bold"' : ''}${it.i ? ' font-style="italic"' : ''} text-anchor="middle" style="white-space:pre"`;
-  const cased = it => it.cs === 'upper' ? (it.t || '').toUpperCase() : it.cs === 'lower' ? (it.t || '').toLowerCase() : it.t || '';
+  const cased = (it, t) => it.cs === 'upper' ? t.toUpperCase() : it.cs === 'lower' ? t.toLowerCase() : t;
+  // Shortcodes in a text: [b]bold[/b] [i]italic[/i] [u]underline[/u] [s]strikethrough[/s] [f]float[/f], one inside another too; one without its other half is only words.
+  // The text as its characters: { g, n: its number, and b, i, u, s or f when it is inside that code }
+  function chars(it) {
+    const t = it.t || '', tags = [...t.matchAll(/\[(\/?)([bisuf])\]/gi)].map(m => ({ at: m.index, end: m.index + m[0].length, k: m[2].toLowerCase(), shut: !!m[1] })), open = [], out = [], on = {};
+    for (const a of tags) {
+      if (!a.shut) { open.push(a); continue; }
+      const i = open.findLastIndex(o => o.k === a.k);
+      if (i >= 0) { a.ok = open[i].ok = true; open.splice(i, 1); }
+    }
+    let from = 0;
+    const take = to => { for (const g of graphemes(cased(it, t.slice(from, to)))) out.push({ g, n: out.length, ...Object.fromEntries(Object.keys(on).filter(k => on[k] > 0).map(k => [k, true])) }); };
+    for (const a of tags) if (a.ok) { take(a.at); from = a.end; on[a.k] = (on[a.k] || 0) + (a.shut ? -1 : 1); }
+    take(t.length);
+    return out;
+  }
+  const said = cs => cs.map(c => c.g).join('');
+  const cutAt = (cs, test) => { const out = [[]]; for (const c of cs) if (test(c.g)) out.push([]); else out[out.length - 1].push(c); return out; };
+  // characters in a row with the same format, together; apart: every floating letter by itself
+  function runs(cs, keys, apart) {
+    const out = [];
+    for (const c of cs) { const z = out[out.length - 1]; if (z && !(apart && c.f) && keys.every(k => !z[0][k] === !c[k])) z.push(c); else out.push([c]); }
+    return out;
+  }
+  // how wide characters are, without the letter spacing
+  function widthOf(it, cs) {
+    let w = 0;
+    for (const q of runs(cs, ['b', 'i'])) { setFont({ s: it.s, font: it.font, b: it.b || q[0].b, i: it.i || q[0].i }); w += mctx.measureText(said(q)).width; }
+    return w;
+  }
+  const heavy = c => `${c.b ? ' font-weight="bold"' : ''}${c.i ? ' font-style="italic"' : ''}`;
+  // [f]: 2 seconds out, 2 back, 1 still. Each letter has its own way: turning as it goes makes it a curve
+  const drift = (it, n) => {
+    const q = k => rnd(it.id * 7.3 + n * 3.1 + k), a = q(0.2) * 2 * Math.PI, d = it.s * (0.8 + 1.7 * q(0.5));
+    return `--x:${r1(d * Math.cos(a))}px;--y:${r1(d * Math.sin(a))}px;--r:${r1((q(0.8) - 0.5) * 120)}deg;animation:txFloat 5s infinite`;
+  };
   const deco = it => it.u || it.st ? ` text-decoration="${[it.u && 'underline', it.st && 'line-through'].filter(Boolean).join(' ')}"` : '';
   function wrap(it) {
-    setFont(it);
-    const W = t => mctx.measureText(t).width + (it.sp && t ? it.sp * (graphemes(t).length - 1) : 0), out = [];
-    for (const para of cased(it).split('\n')) {
-      let line = '';
-      for (const word of para.split(' ')) {
-        const next = line ? line + ' ' + word : word;
+    const W = t => widthOf(it, t) + (it.sp && t.length ? it.sp * (t.length - 1) : 0), out = [];
+    for (const para of cutAt(chars(it), g => g === '\n')) {
+      let line = [], at = 0;   // at: where the next word starts, after its space
+      for (const word of cutAt(para, g => g === ' ')) {
+        const space = at ? [para[at - 1]] : [], next = line.length ? [...line, ...space, ...word] : word;
+        at += word.length + 1;
         if (W(next) <= it.w) { line = next; continue; }
-        if (line) out.push(line);
-        line = '';
-        for (const g of W(word) > it.w ? graphemes(word) : [word]) { if (line && W(line + g) > it.w) { out.push(line); line = ''; } line += g; }
+        if (line.length) out.push(line);
+        line = [];
+        for (const g of W(word) > it.w ? word.map(c => [c]) : [word]) { if (line.length && W([...line, ...g]) > it.w) { out.push(line); line = []; } line = [...line, ...g]; }
       }
       out.push(line);
     }
@@ -714,6 +753,16 @@
     const { lines, tw: own, widths } = wrap(it), lh = it.s * it.lh, tw = Math.max(own, it.bw), th = Math.max(lh * lines.length, it.bh), [f, px, py] = pads(it);
     return { lines, widths, lh, tw, th, rx: tw / 2 * f + px, ry: th / 2 * f + py };
   }
+  // a line of text around x, y; with floating letters, each of them and what is between them has its own place
+  function drawLine(it, cs, x, w, y) {
+    const words = q => esc(said(q));
+    if (!cs.some(c => c.f)) return `<text x="${r1(x + it.sp / 2)}" y="${r1(y + it.s * 0.35)}"${deco(it)}>${runs(cs, ['b', 'i', 'u', 's']).map(q => q[0].b || q[0].i || q[0].u || q[0].s ? `<tspan${heavy(q[0])}${deco({ u: q[0].u, st: q[0].s })}>${words(q)}</tspan>` : words(q)).join('')}</text>`;
+    let left = x - w / 2;
+    return runs(cs, ['b', 'i', 'u', 's', 'f'], true).map(q => {
+      const c = q[0], adv = widthOf(it, q) + it.sp * q.length, mid = left + adv / 2, d = heavy(c) + deco({ u: it.u || c.u, st: it.st || c.s }); left += adv;
+      return c.f && c.g.trim() ? `<g transform="translate(${r1(mid)} ${r1(y)})"><text${playing && it.id !== moving ? ` style="${drift(it, c.n)}"` : ''} y="${r1(it.s * 0.35)}"${d}>${words(q)}</text></g>` : `<text x="${r1(mid)}" y="${r1(y + it.s * 0.35)}"${d}>${words(q)}</text>`;
+    }).join('');
+  }
   function drawText(it) {   // speech, thought, caption
     const { lines, widths, lh, tw, rx, ry } = textBox(it), top = -lh * lines.length / 2, side = { left: 1, right: -1 }[it.align] || 0;
     let body, tail = '';
@@ -734,18 +783,17 @@
       }
     }
     const svg = (body ? union(tail + body, it.fill, it.line, it.lw, it.shape === 'whisper' ? `${r1(it.s * 0.35)} ${r1(it.s * 0.3)}` : '') : `<rect x="${r1(-rx)}" y="${r1(-ry)}" width="${r1(2 * rx)}" height="${r1(2 * ry)}" fill="transparent"/>`)
-      + `<g fill="${it.col}" ${fontAttr(it)}${it.sp ? ` letter-spacing="${it.sp}"` : ''}>` + lines.map((t, i) => `<text x="${r1(side * (widths[i] - tw) / 2 + it.sp / 2)}" y="${r1(top + lh * (i + 0.5) + it.s * 0.35)}"${deco(it)}>${esc(t)}</text>`).join('') + '</g>';
+      + `<g fill="${it.col}" ${fontAttr(it)}${it.sp ? ` letter-spacing="${it.sp}"` : ''}>` + lines.map((t, i) => drawLine(it, t, side * (widths[i] - tw) / 2, widths[i], top + lh * (i + 0.5))).join('') + '</g>';
     return { svg, w: 2 * rx, h: 2 * ry };
   }
   function drawLettering(it) {
-    setFont(it);
-    const b = it.bend / 100, s = it.s, lines = (cased(it) || ' ').split('\n'), letters = [];
+    const b = it.bend / 100, s = it.s, own = chars(it), lines = cutAt(own.length ? own : [{ g: ' ', n: 0 }], g => g === '\n'), letters = [];
     let W = s, top = 1e9, bot = -1e9;
     lines.forEach((ln, li) => {
-      const gs = graphemes(ln), n = gs.length, seed = it.id * 13 + li * 50;
+      const gs = ln, n = gs.length, seed = it.id * 13 + li * 50;
       const sc = gs.map((g, i) => { const u = n < 2 ? 0 : i / (n - 1) * 2 - 1;
         return clamp(it.arr === 'grow' ? 1 + b * u * 0.8 : it.arr === 'bulge' ? 1 + b * (1 - u * u) : it.arr === 'scatter' ? 1 + b * (rnd(seed + i) - 0.5) : 1, 0.15, 5); });
-      const adv = gs.map((g, i) => (mctx.measureText(g).width + it.sp) * sc[i]), tot = adv.reduce((a, c) => a + c, 0) || 1;
+      const adv = gs.map((g, i) => (widthOf(it, [g]) + it.sp) * sc[i]), tot = adv.reduce((a, c) => a + c, 0) || 1;
       let x = -tot / 2;
       W = Math.max(W, tot);
       gs.forEach((g, i) => {
@@ -756,13 +804,16 @@
         if (it.arr === 'zigzag') { y += z * b * s * 0.25; rot = z * b * 14; }
         if (it.arr === 'scatter') { y += (rnd(seed + i + 0.3) - 0.5) * b * s * 0.8; rot = (rnd(seed + i + 0.6) - 0.5) * b * 60; }
         top = Math.min(top, y - s * sc[i] / 2); bot = Math.max(bot, y + s * sc[i] / 2);
-        if (g.trim()) letters.push([g, cx, y, rot, sc[i]]);
+        if (g.g.trim()) letters.push([g, cx, y, rot, sc[i]]);
       });
     });
     if (top > bot) { top = -s / 2; bot = s / 2; }
     const H = bot - top, my = (top + bot) / 2;   // centred on what is drawn
-    const all = (dx, dy, list = letters) => list.map(([g, x, y, rot, k]) => `<text transform="translate(${r1(x + dx)} ${r1(y - my + dy)}) rotate(${r1(rot)}) scale(${r4(k)})" y="${r1(s * 0.35)}"${deco(it)}>${esc(g)}</text>`).join('');
-    const F = fontAttr(it), id = 'g' + it.id, plain = letters.filter(l => !isEmoji(l[0]));
+    const all = (dx, dy, list = letters) => list.map(([g, x, y, rot, k]) => {
+      const spot = `translate(${r1(x + dx)} ${r1(y - my + dy)})`, turn = `rotate(${r1(rot)}) scale(${r4(k)})`, t = `" y="${r1(s * 0.35)}"${heavy(g)}${deco({ u: it.u || g.u, st: it.st || g.s })}>${esc(g.g)}</text>`;
+      return g.f && playing && it.id !== moving ? `<g transform="${spot}"><g style="${drift(it, g.n)}"><text transform="${turn}${t}</g></g>` : `<text transform="${spot} ${turn}${t}`;
+    }).join('');
+    const F = fontAttr(it), id = 'g' + it.id, plain = letters.filter(l => !isEmoji(l[0].g));
     let svg = `<linearGradient id="${id}" x2="0" y2="1"><stop offset="0.2" stop-color="${it.c1}"/><stop offset="0.85" stop-color="${it.c2}"/></linearGradient>`;
     const bx = W * 0.62 + s * 0.35, by = H * 0.68 + s * 0.4;
     if (it.back === 'burst') svg += union(burst(bx, by, it.id, 0.4), it.bfill, it.bline, 5);
@@ -793,7 +844,8 @@
   @keyframes emFloat { 0%, 100% { transform: translateY(calc(var(--m) * -1)); } 50% { transform: translateY(var(--m)); } }
   @keyframes emPass { from { transform: translate(var(--ax), var(--ay)); } to { transform: translate(var(--bx), var(--by)); } }
   @keyframes emEnter { from { transform: translate(var(--ax), var(--ay)); } to { transform: translate(0, 0); } }
-  @keyframes emPeek { 0%, 12%, 100% { transform: translate(var(--ax), var(--ay)); } 35%, 75% { transform: translate(0, 0); } }`;
+  @keyframes emPeek { 0%, 12%, 100% { transform: translate(var(--ax), var(--ay)); } 35%, 75% { transform: translate(0, 0); } }
+  @keyframes txFloat { 0%, 80%, 100% { transform: rotate(0deg) translate(0, 0); animation-timing-function: ease-in-out; } 40% { transform: rotate(var(--r)) translate(var(--x), var(--y)); animation-timing-function: ease-in-out; } }`;
   const MOTIONS = {   // [name, seconds for one time at 100% speed, how it eases, its amount]
     emBounce: ['Bounce', 0.7, 'linear', (s, a) => r1(-0.5 * s * a) + 'px'], emVibrate: ['Vibrate', 0.25, 'linear', (s, a) => r1(0.05 * s * a) + 'px'], emSway: ['Sway', 1.6, 'ease-in-out', (s, a) => r1(15 * a) + 'deg'],
     emPulse: ['Pulse', 1, 'ease-in-out', (s, a) => r4(1 + 0.25 * a)], emFloat: ['Float', 3, 'ease-in-out', (s, a) => r1(0.12 * s * a) + 'px'], emSpin: ['Spin', 2, 'linear', () => 0]
@@ -917,8 +969,7 @@
     const others = around(it, l), gap = it.s * 0.25, [cx, cy] = at(it, l), xs = l.poly.map(q => q[0]), ys = l.poly.map(q => q[1]);
     const L = Math.min(...xs), R = Math.max(...xs), T = Math.min(...ys), B = Math.max(...ys), diag = Math.hypot(l.fr.w, l.fr.h), edge = l.p.bw / 2 + gap;
     const wide = it.k === 'caption', usual = Math.max(it.s * 2, wide ? l.fr.w * 0.7 : Math.min(l.fr.w * 0.6, it.s * 14)), least = wide ? 2.5 : 1.2;
-    setFont(it);
-    const longest = Math.max(...cased(it).split(/\s/).map(t => mctx.measureText(t).width + Math.max(0, it.sp) * graphemes(t).length)) + 1, widths = [usual, longest];
+    const longest = Math.max(...cutAt(chars(it), g => /\s/.test(g)).map(t => widthOf(it, t) + Math.max(0, it.sp) * t.length)) + 1, widths = [usual, longest];
     for (let i = 0; i < 18; i++) widths.push(it.s * 2 + (R - L - it.s * 2) * i / 17);
     const sizes = widths.filter(w => w >= it.s * 1.5).map(w => {
       const t = { ...it, w: r1(w) }, d = textBox(t), [hx, hy] = reach(t, d);
@@ -1289,7 +1340,7 @@ caption {
       f.l.p.items[f.l.p.items.indexOf(f.it)] = { k: s.value, ...defaults(s.value, f.l), ...keep };
       sel = { p: f.l.p.id, i: id }; edit();
     };
-    a.value = first.t; a.rows = 1; a.spellcheck = false; a.placeholder = 'write here';
+    a.value = first.t; a.rows = 1; a.spellcheck = false; a.placeholder = 'write here'; a.title = 'Shortcodes: [f]float[/f] [b]bold[/b] [i]italic[/i] [u]underline[/u] [s]strikethrough[/s]';
     a.onfocus = () => { const f = find(id); if (f && sel.i !== id) { sel = { p: f.l.p.id, i: id }; render(); } };
     a.oninput = () => { const f = find(id); if (f) { f.it.t = a.value; grow(a); edit(); } };
     const o = document.createElement('button'); o.textContent = 'Aa'; o.title = 'Format this text'; o.setAttribute('aria-expanded', id === fmt); o.className = id === fmt ? 'on' : '';
@@ -1762,16 +1813,16 @@ caption {
   const svgText = (size, parts) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${doc.w} ${doc.h}"${size || ''}>${comic(false, parts)}</svg>`;
   function htmlText(title) {
     relay(); playing = true; const drawn = svgText('', doc.flow); playing = false;
-    const moves = LAY.leaves.some(l => l.p.items.some(animated)), enters = drawn.includes('data-tr="emEnter"');
+    const moves = LAY.leaves.some(l => l.p.items.some(animated)) || drawn.includes('animation:txFloat'), enters = drawn.includes('data-tr="emEnter"');
     const json = JSON.stringify({ ...doc, wk: undefined }).replace(/--/g, '-\\u002d'), sizes = LAY.leaves.map(l => Math.min(36, ...l.p.items.filter(it => isBalloon(it) && it.t).map(it => +it.s)));
     const fit = doc.flow ? `<scr` + `ipt>\n(${fitToScreen})(${JSON.stringify({ w: +doc.w, h: +doc.h, m: +doc.margin, g: +doc.gutter, b: +doc.ob, s: sizes })});\n<\/script>\n` : '';
-    return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title)}</title>\n<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  body { display: flow-root; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n${moves ? `  ${KEYFRAMES}\n  @media (prefers-reduced-motion: reduce) { svg g { animation: none !important; } }\n` : ''}</style>\n</head>\n<body>\n${drawn}\n<!-- Emojicomics settings (Load reads these back)\n${json}\n-->\n${fit}${enters ? `<scr` + `ipt>\n(${enterOnSight})();\n<\/script>\n` : ''}</body>\n</html>\n`;
+    return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title)}</title>\n<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  body { display: flow-root; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n${moves ? `  ${KEYFRAMES}\n  @media (prefers-reduced-motion: reduce) { svg g, svg text { animation: none !important; } }\n` : ''}</style>\n</head>\n<body>\n${drawn}\n<!-- Emojicomics settings (Load reads these back)\n${json}\n-->\n${fit}${enters ? `<scr` + `ipt>\n(${enterOnSight})();\n<\/script>\n` : ''}</body>\n</html>\n`;
   }
   // the first letters of the first words and emoji names, in reading order
   function suggestedName() {
     let s = '';
     for (const l of LAY.leaves) for (const it of l.p.items) {
-      const t = (it.k === 'emoji' ? NAME_OF.get(it.e) || '' : it.t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+      const t = (it.k === 'emoji' ? NAME_OF.get(it.e) || '' : said(chars(it))).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
       s += t.split(' ').map(w => w[0] || '').join('');
     }
     return s.slice(0, 16) || 'comic';
