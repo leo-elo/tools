@@ -278,22 +278,13 @@
   // - a new setting: add it to ABSENT with the value that keeps the old look (not the value new things start with)
   // - a setting renamed, removed or meaning something else: raise FORMAT by 1 and add UPGRADES[old number], which changes a comic from that format to the next
   // Never edit or remove an UPGRADES step or an ABSENT value once comics have been saved.
-  const FORMAT = 5;
-  // the copyright notice comics start with: the last one written in this browser, with the year brought up to date
-  const NOTICE = 'emojicomics-copyright';
+  const FORMAT = 6;
+  // the copyright notice comics start with: Leo's, or the last one written with Customize in this browser, with the year brought up to date
+  const NOTICE = 'emojicomics-copyright', NAMELESS = /^\s*(©\s*(20\d\d)?)?\s*$/;
   function notice() {
     let t = null; try { t = localStorage.getItem(NOTICE); } catch (e) {}
     const y = Math.max(2027, new Date().getFullYear());
-    return t === null ? '© ' + y : t.replace(/\b20\d\d\b/, q => Math.max(q, y));
-  }
-  // a notice without a name, when none has been written in this browser: saving asks for the name, once
-  function askName() {
-    let t = null; try { t = localStorage.getItem(NOTICE); } catch (e) {}
-    if (t !== null || !/^©\s*\d{4}$/.test((doc.cr || '').trim())) return;
-    const name = (prompt('Your name, for the copyright notice:') || '').trim();
-    doc.cr = notice() + (name && ' ' + name);
-    try { localStorage.setItem(NOTICE, doc.cr); } catch (e) {}
-    edit();
+    return !t || NAMELESS.test(t) ? `© ${y} Leonardo Flores` : t.replace(/\b20\d\d\b/, q => Math.max(q, y));
   }
   const UPGRADES = {   // { 1: d => { …from 1 to 2 }, 2: d => { …from 2 to 3 } }
     1: d => {   // only web safe fonts: the others become the closest one
@@ -302,7 +293,8 @@
     },
     2: d => { d.flow = true; },   // every comic rearranges to fit the screen (it can still be turned off)
     3: d => { d.flow = true; },   // also the ones saved with it off in format 3
-    4: d => { d.cr = notice(); }   // every comic has a copyright notice (it can be changed or emptied)
+    4: d => { d.cr = notice(); },   // every comic has a copyright notice (it can be changed or emptied)
+    5: d => { if (d.cr && NAMELESS.test(d.cr)) d.cr = notice(); }   // notices with only a year get the name
   };
   // (a split's own gutter widths, g, are optional: without them its gutters have the page's width)
   const ABSENT = { page: { spare: [], flow: false, ob: 0, oc: '#000000', cr: '' }, panel: { off: '', grid: false, snap: true, gn: 8 }, emoji: { mo: '', ms: 100, ma: 100, tr: '', td: 0, ts: 4, wait: 0 },
@@ -1495,11 +1487,20 @@ caption {
   num(gPage, 'Outer border', () => doc.ob, v => doc.ob = v, { min: 0, max: 200, title: 'Thickness of the border around the whole comic (0: none)' });
   const edgeColor = color(gPage, 'Border color', () => doc.oc, v => doc.oc = v);
   ctl.push(() => { edgeColor.hidden = !(doc.ob > 0); });
-  const credits = el('input', { type: 'text', spellcheck: false, title: 'The copyright notice at the bottom right of the comic, in its margin. New comics start with the last one written here' });
+  // the copyright notice: on for every new comic; Customize opens its text, and emptying it brings back the usual one
+  const credits = el('input', { type: 'text', spellcheck: false, title: 'New comics start with the last notice written here. Empty it to go back to the usual one' });
   credits.oninput = () => { doc.cr = credits.value; try { localStorage.setItem(NOTICE, doc.cr); } catch (e) {} edit(); };
+  credits.onblur = () => { if (!credits.value.trim() && !creditRow.hidden) { doc.cr = notice(); edit(); } };
   credits.style.cssText = 'flex:1;min-width:0';
-  row(gPage, 'Copyright', credits);
-  ctl.push(() => { if (credits !== document.activeElement || credits.value !== doc.cr) credits.value = doc.cr; });
+  row(gPage, 'Copyright', toggle('©', 'Show the copyright notice at the bottom right of the comic, in its margin', () => doc.cr, v => { doc.cr = v ? notice() : ''; if (!v) creditRow.hidden = true; }),
+    btn('Customize', 'Write your own copyright notice', () => {
+      creditRow.hidden = !creditRow.hidden;
+      if (creditRow.hidden) return;
+      if (!doc.cr) { doc.cr = notice(); edit(); }
+      credits.value = doc.cr; credits.focus(); credits.select();
+    }));
+  const creditRow = row(gPage, 'Notice', credits); creditRow.hidden = true;
+  ctl.push(() => { if (credits !== document.activeElement) credits.value = doc.cr; });
 
   row(gLayout, '', toggle('Rearrange to fit', 'Saved comics and the fullscreen view set their panels in other rows to suit each screen, and so does the page here when it gets a very different shape', () => doc.flow, v => doc.flow = v));
 
@@ -1801,7 +1802,6 @@ caption {
     try { await navigator.share({ files: [file] }); return true; } catch (e) { if (e.name === 'AbortError') throw e; return false; }
   }
   async function saveAs(ext, make, button) {
-    askName();
     let name = prompt('Save in comics as:', suggestedName() + ext);
     if (!name) return;
     if (!name.toLowerCase().endsWith(ext)) name += ext;
