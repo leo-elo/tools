@@ -255,7 +255,7 @@
     <p>Emojicomics is a browser based tool for creating comics with emoji.</p>
     <p><b>Panels:</b> pick a layout, or split and remove panels. Drag a gutter to resize the panels beside it, or drag the dots near its ends to slant it. Click a gutter to change its width or delete the border there, which joins the panels. Panels are numbered from the top left to the bottom right.</p>
     <p><b>Emoji:</b> click one to add it to the selected panel, or drag it to any panel or into a text box.</p>
-    <p><b>Animation:</b> select an emoji and give it a motion, a journey, or both. On a journey, its panel is a window: the emoji comes from behind the border, and goes behind it; or it bounces around inside. 🎬 plays or stops the animations while you work; saved comics always play them, and a PNG shows everything in its place.</p>
+    <p><b>Animation:</b> select an emoji and give it a motion, a journey, or both. On a journey, its panel is a window: the emoji comes from behind the border, and goes behind it; or it bounces around inside. 🎬 plays or stops the animations while you work; saved comics always play them, and a PNG shows everything in its place. The tail of a balloon can follow an emoji: select the balloon and choose it in Tail follows.</p>
     <p><b>Shortcodes:</b> in any text, <b>[f]</b>words<b>[/f]</b> makes the letters float away and come back, and <b>[sh]</b>words<b>[/sh]</b> makes them shake. [b]…[/b] is bold, [i]…[/i] italic, [u]…[/u] underline and [s]…[/s] strikethrough. They can go one inside another.</p>
     <p><b>On the page:</b> drag things to move them, also from one panel to another. The square handle resizes, the round one turns, the side one changes a balloon's width, and the yellow one aims its tail. New balloons and captions wrap and grow in the free space around them; one resized by hand keeps the size you give it, until you turn on Fit to space again. The grid of a panel holds what you drag to its points while Snap is on. Double-click a balloon to write in it.</p>
     <p><b>Keys:</b> arrows move the selection, Delete removes it, ⌘D duplicates it, ⌘Z undoes.</p>
@@ -312,7 +312,7 @@
   };
   // (a split's own gutter widths, g, are optional: without them its gutters have the page's width)
   const ABSENT = { page: { spare: [], flow: false, ob: 0, oc: '#000000', cr: '' }, panel: { off: '', grid: false, snap: true, gn: 8 }, emoji: { mo: '', ms: 100, ma: 100, tr: '', td: 0, ts: 4, wait: 0 },
-    speech: { fit: false, bw: 0, bh: 0, align: 'center', u: false, st: false, cs: '', sp: 0, lh: 1.22 }, thought: { fit: false, bw: 0, bh: 0, align: 'center', u: false, st: false, cs: '', sp: 0, lh: 1.22 },
+    speech: { fo: 0, fit: false, bw: 0, bh: 0, align: 'center', u: false, st: false, cs: '', sp: 0, lh: 1.22 }, thought: { fo: 0, fit: false, bw: 0, bh: 0, align: 'center', u: false, st: false, cs: '', sp: 0, lh: 1.22 },
     caption: { fit: false, bw: 0, bh: 0, u: false, st: false, cs: '', sp: 0, lh: 1.22 }, lettering: { u: false, st: false, cs: '', lh: 1.05 } };
   // every panel of a comic, including those waiting for a layout with room
   const panelsOf = d => { const out = [], walk = n => n.k ? n.k.forEach(walk) : out.push(n.p); walk(d.tree); return out.concat((d.spare || []).map(o => o.p)); };
@@ -777,6 +777,40 @@
       return c.f && c.g.trim() ? `<g transform="translate(${r1(mid)} ${r1(y)})"><text${playing && it.id !== moving ? ` style="${drift(it, c.n)}"` : ''} y="${r1(it.s * 0.35)}"${d}>${words(q)}</text></g>` : `<text x="${r1(mid)}" y="${r1(y + it.s * 0.35)}"${d}>${words(word)}</text>`;
     }).join(''); return part[0].sh ? shaken(it, svg) : svg; }).join('');
   }
+  // the tail of a balloon with its tip at x, y, from the centre of the balloon. turn: which way it curves, from -1 to 1
+  // (this function and followTails also go into saved comics, so they use nothing from outside)
+  function tailOf(q, x, y, turn = x < 0 ? 1 : -1) {
+    const r1 = v => Math.round(v * 10) / 10, { s, rx, ry } = q, L = Math.hypot(x, y) || 1, ux = x / L, uy = y / L;
+    if (q.k === 'speech') {
+      const b = Math.min(s * 0.75, rx * 0.5, ry * 0.8), bx = x * 0.55 - uy * b * turn, by = y * 0.55 + ux * b * turn;
+      return `<path d="M${r1(-uy * b)} ${r1(ux * b)}Q${r1(bx - uy * b * 0.4)} ${r1(by + ux * b * 0.4)} ${r1(x)} ${r1(y)}Q${r1(bx + uy * b * 0.4)} ${r1(by - ux * b * 0.4)} ${r1(uy * b)} ${r1(-ux * b)}Z"/>`;
+    }
+    const edge = 1 / Math.hypot(ux / rx, uy / ry) * (q.cloud ? 1.22 : 1.05), room = L - edge;
+    return room > 0 ? [[0.18, 0.42], [0.56, 0.29], [0.94, 0.18]].map(([f, r]) => `<circle cx="${r1(ux * (edge + room * f))}" cy="${r1(uy * (edge + room * f))}" r="${r1(s * r)}"/>`).join('') : '';
+  }
+  // the emoji that the tail of a balloon follows (fo: its id, 0 for none), while it's in the same panel
+  function followed(it) { const f = it.fo && it.tail && find(it.fo), b = f && find(it.id); return b && f.l === b.l && f.it.k === 'emoji' ? f.it : null; }
+  // keeps the tips of those tails at the edge of their emoji, on the side of the balloon, as it moves
+  function followTails(svg, tailOf) {
+    const list = [...svg.querySelectorAll('[data-tail]')].map(g => {
+      const q = JSON.parse(g.dataset.tail), chain = [], balloon = g.closest('[data-i]'); let n = svg.querySelector(`g[data-i="${q.to}"]`);
+      const home = n && n.transform.baseVal.consolidate().matrix, back = balloon.transform.baseVal.consolidate().matrix.inverse();
+      while (n && (n = [...n.children].find(c => c.tagName === 'g'))) chain.push(n);   // the emoji's journey, and its motion inside it
+      return { g, q, chain, home, back, was: '' };
+    }).filter(o => o.home);
+    const step = () => {
+      if (!list.length || !svg.contains(list[0].g)) return;   // the page was drawn again
+      for (const o of list) {
+        let m = new DOMMatrix([1, 0, 0, 1, o.home.e, o.home.f]);
+        for (const c of o.chain) { const t = getComputedStyle(c).transform; if (t && t !== 'none') m = m.multiply(new DOMMatrix(t)); }
+        const { a, b, c, d, e, f } = o.back, x = a * m.e + c * m.f + e, y = b * m.e + d * m.f + f, L = Math.hypot(x, y) || 1, k = Math.max(0, L - o.q.r) / L;
+        const now = tailOf(o.q, x * k, y * k, Math.max(-1, Math.min(1, -x / (o.q.rx * 0.6))));   // the curve turns over little by little, under the balloon
+        if (now !== o.was) o.g.innerHTML = o.was = now;
+      }
+      requestAnimationFrame(step);
+    };
+    step();
+  }
   function drawText(it) {   // speech, thought, caption
     const { lines, widths, lh, tw, rx, ry } = textBox(it), top = -lh * lines.length / 2, side = { left: 1, right: -1 }[it.align] || 0;
     let body, tail = '';
@@ -787,13 +821,10 @@
       else if (it.shape === 'wobbly') { const n = Math.max(7, Math.round((rx + ry) / 26)); body = shape(ring(rx, ry, 144, (i, a) => 1.03 + 0.045 * Math.sin(a * n), 2.4)); }
       else if (it.shape === 'cloud') body = cloud(rx, ry);
       else body = shape(ring(rx, ry, 72, undefined, 2.5));
-      const L = Math.hypot(it.tx, it.ty) || 1, ux = it.tx / L, uy = it.ty / L;
-      if (it.tail && it.k === 'speech') {
-        const b = Math.min(it.s * 0.75, rx * 0.5, ry * 0.8), turn = it.tx < 0 ? 1 : -1, bx = it.tx * 0.55 - uy * b * turn, by = it.ty * 0.55 + ux * b * turn;
-        tail = `<path d="M${r1(-uy * b)} ${r1(ux * b)}Q${r1(bx - uy * b * 0.4)} ${r1(by + ux * b * 0.4)} ${r1(it.tx)} ${r1(it.ty)}Q${r1(bx + uy * b * 0.4)} ${r1(by - ux * b * 0.4)} ${r1(uy * b)} ${r1(-ux * b)}Z"/>`;
-      } else if (it.tail) {
-        const edge = 1 / Math.hypot(ux / rx, uy / ry) * (it.shape === 'cloud' ? 1.22 : 1.05), room = L - edge;
-        if (room > 0) [[0.18, 0.42], [0.56, 0.29], [0.94, 0.18]].forEach(([f, r]) => tail += circ(ux * (edge + room * f), uy * (edge + room * f), it.s * r));
+      if (it.tail) {
+        const q = { k: it.k, s: it.s, rx, ry, cloud: it.shape === 'cloud' }, to = playing && followed(it);
+        tail = tailOf(q, it.tx, it.ty);
+        if (to) tail = `<g data-tail="${esc(JSON.stringify({ ...q, to: to.id, r: to.s * 0.5 }))}">${tail}</g>`;   // followTails redraws it
       }
     }
     const svg = (body ? union(tail + body, it.fill, it.line, it.lw, it.shape === 'whisper' ? `${r1(it.s * 0.35)} ${r1(it.s * 0.3)}` : '') : `<rect x="${r1(-rx)}" y="${r1(-ry)}" width="${r1(2 * rx)}" height="${r1(2 * ry)}" fill="transparent"/>`)
@@ -1121,6 +1152,7 @@
     const { k } = onScreen(); unit = isFinite(k) ? k * rem() / 16 : 1;
     playing = $('motion').checked; page.innerHTML = comic(true) + overlay(); playing = false;
     if ($('motion').checked) { if (since === null) since = document.timeline.currentTime; for (const a of page.getAnimations({ subtree: true })) a.startTime = since; }   // drawing the page again doesn't start them again
+    if ($('motion').checked) followTails(page, tailOf);
     const it = curItem(); if (it && it.fit && !sigs.has(it.id)) sigs.set(it.id, sigOf(it));
     refresh(); syncText();
   }
@@ -1212,7 +1244,7 @@ caption {
     if (k === 'lettering') return { s: r1(m * 0.26), font: 'Impact', b: false, i: false, c1: '#ffee00', c2: '#ff5a00', line: '#000000', lw: 5, depth: 10, dcol: '#000000', arr: 'arch', bend: 30, sp: 2, u: false, st: false, cs: '', lh: 1.05, back: 'burst', bfill: '#e3001b', bline: '#000000' };
     const t = { s, fit: true, bw: 0, bh: 0, w: r1(Math.min(l.fr.w * 0.6, s * 14)), font: 'Comic Sans MS', b: true, i: false, u: false, st: false, cs: '', align: 'center', sp: 0, lh: 1.22, col: '#000000', fill: '#ffffff', line: '#000000', lw: 3 };
     if (k === 'caption') return { ...t, w: r1(l.fr.w * 0.7), fill: '#fff3b0', shape: 'box', align: 'left', ...lookOf(k) };
-    return { ...t, ...lookOf(k), shape: k === 'speech' ? 'round' : 'cloud', tail: true, tx: r1(-s * 1.6), ty: r1(s * 4.2) };
+    return { ...t, ...lookOf(k), shape: k === 'speech' ? 'round' : 'cloud', tail: true, fo: 0, tx: r1(-s * 1.6), ty: r1(s * 4.2) };
   }
   function add(k, props = {}, where) {
     commit();
@@ -1813,6 +1845,15 @@ caption {
       const secs = num(g, 'Seconds', ...again('ts'), { step: 0.5, min: 0.1, max: 600, title: 'How long the journey takes (bouncing off the edges: to cross the panel)' }), wait = num(g, 'Wait', ...again('wait'), { step: 0.5, min: 0, max: 600, title: 'Seconds before it starts' }), p2 = pair(secs, wait);
       ctl.push(() => { const t = travels(cur()); p1.hidden = !cur().mo; amount.hidden = cur().mo === 'emSpin'; secs.hidden = !t; way.hidden = !t || cur().tr === 'emRebound'; p2.hidden = !animated(cur()); });
     }
+    if (it.k === 'speech' || it.k === 'thought') {   // the emoji of its panel, to choose the one its tail follows
+      const s = el('select', { title: 'While the comic is moving, the tip of the tail stays with this emoji. When it is still, as in a PNG, the tail points where you aimed it' }), follow = row(g, 'Tail follows', s); let had = '';
+      s.onchange = () => { cur().fo = +s.value; edit(); };
+      ctl.push(() => {
+        const f = find(cur().id), all = f ? f.l.p.items.filter(o => o.k === 'emoji') : [], key = all.map(o => o.id + o.e).join();
+        if (key !== had || !s.length) { had = key; s.replaceChildren(new Option('Nothing', 0), ...all.map(o => new Option(o.e, o.id))); }
+        s.value = all.some(o => o.id === cur().fo) ? cur().fo : 0; follow.hidden = !cur().tail || !all.length;
+      });
+    }
     const r = row(g, '');
     if (it.k === 'emoji') r.append(toggle('↔︎ Flip', 'Mirror the emoji', ...val('flip')));
     if (it.k === 'speech' || it.k === 'thought') r.append(toggle('Tail', 'Show the tail (drag its yellow handle on the page to aim it)', ...val('tail')));
@@ -1921,7 +1962,7 @@ caption {
     const moves = LAY.leaves.some(l => l.p.items.some(animated)) || drawn.includes('animation:tx'), enters = drawn.includes('data-tr="emEnter"');
     const json = JSON.stringify({ ...doc, wk: undefined }).replace(/--/g, '-\\u002d'), sizes = LAY.leaves.map(l => Math.min(36, ...l.p.items.filter(it => isBalloon(it) && it.t).map(it => +it.s)));
     const fit = doc.flow ? `<scr` + `ipt>\n(${fitToScreen})(${JSON.stringify({ w: +doc.w, h: +doc.h, m: +doc.margin, g: +doc.gutter, b: +doc.ob, s: sizes })});\n<\/script>\n` : '';
-    return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title)}</title>\n<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  body { display: flow-root; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n${moves ? `  ${KEYFRAMES}\n  @media (prefers-reduced-motion: reduce) { svg g, svg text { animation: none !important; } }\n` : ''}</style>\n</head>\n<body>\n${drawn}\n<!-- Emojicomics settings (Load reads these back)\n${json}\n-->\n${fit}${enters ? `<scr` + `ipt>\n(${enterOnSight})();\n<\/script>\n` : ''}</body>\n</html>\n`;
+    return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title)}</title>\n<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  body { display: flow-root; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n${moves ? `  ${KEYFRAMES}\n  @media (prefers-reduced-motion: reduce) { svg g, svg text { animation: none !important; } }\n` : ''}</style>\n</head>\n<body>\n${drawn}\n<!-- Emojicomics settings (Load reads these back)\n${json}\n-->\n${fit}${enters ? `<scr` + `ipt>\n(${enterOnSight})();\n<\/script>\n` : ''}${drawn.includes(' data-tail="') ? `<scr` + `ipt>\nmatchMedia('(prefers-reduced-motion: reduce)').matches || (${followTails})(document.querySelector('svg'), ${tailOf});\n<\/script>\n` : ''}</body>\n</html>\n`;
   }
   // the first letters of the first words and emoji names, in reading order
   function suggestedName() {
