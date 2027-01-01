@@ -2096,11 +2096,13 @@ caption {
     addEventListener('focusout', () => setTimeout(() => { if (!writing()) { $('grid').classList.remove('typing'); scrollTo(0, 0); } }, 300));   // later, so that a tap on a button isn't lost
   }
 
-  // ---- Start: the comic left in this browser, or a new one ----
+  // ---- Start: a blank comic; Undo brings back the one left in this browser ----
   newDoc();
   let left = null;
-  try { left = localStorage.getItem(KEEP); if (left) openDoc(JSON.parse(left)); } catch (e) { newDoc(); try { if (left) localStorage.setItem(KEEP + '-unopened', left); } catch (e) {} }   // one that can't be opened is set aside, not lost
+  try { left = localStorage.getItem(KEEP); if (left) { openDoc(JSON.parse(left)); commit(); } } catch (e) { try { if (left) localStorage.setItem(KEEP + '-unopened', left); } catch (e) {} left = null; }   // one that can't be opened is set aside, not lost
+  if (left) newDoc();
   render(); drawThumbs(); commit(); refresh();
+  try { if (left) localStorage.setItem(KEEP, left); } catch (e) {}   // it stays in this browser until the blank one is worked on
   kv('work').then(o => { if (o && !works.has(o.id)) works.set(o.id, o); }, () => {});
   openEmoji(true);
   addEventListener('resize', () => { render(); $('script').querySelectorAll('textarea').forEach(grow); if (!$('emojiPanel').classList.contains('closed')) { if ($('allEmoji').hidden) fillGrid(); fillFavs(); } });
