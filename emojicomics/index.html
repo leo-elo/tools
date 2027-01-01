@@ -82,15 +82,17 @@
   .tbtn input { display: none; }
   .tbtn:has(input:checked) { background: #fff; color: #000; }
   .hint { font-size: 0.8125rem; line-height: 1.4; color: #999; }
-  #layoutMenu summary { list-style: none; background: #fff; color: #000; font-size: 0.9375rem; padding: 0.3125rem 0.5rem; cursor: pointer; display: flex; justify-content: space-between; user-select: none; }
-  #layoutMenu summary::-webkit-details-marker { display: none; }
-  #layoutMenu summary::after { content: '▾'; }
-  #layoutMenu[open] summary::after { content: '▴'; }
+  .menu summary { list-style: none; background: #fff; color: #000; font-size: 0.9375rem; padding: 0.3125rem 0.5rem; cursor: pointer; display: flex; justify-content: space-between; user-select: none; }
+  .menu summary::-webkit-details-marker { display: none; }
+  .menu summary::after { content: '▾'; }
+  .menu[open] summary::after { content: '▴'; }
   #thumbs { display: flex; flex-wrap: wrap; gap: 0.3125rem; border: 0.125rem solid #fff; border-top: 0; padding: 0.375rem; max-height: 45vh; overflow-y: auto; }
   #thumbs button { padding: 0.125rem; background: #000; border: 0.125rem solid #555; line-height: 0; }
   #thumbs button:hover, #sfxThumbs button:hover { border-color: #fff; }
   #thumbs svg { height: 3rem; display: block; }
   #sfxThumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: 0.3125rem; }
+  #sfxMenu #sfxThumbs { border: 0.125rem solid #fff; border-top: 0; padding: 0.375rem; }
+  .sfxName { grid-column: 1 / -1; font-size: 0.875rem; font-weight: bold; }
   #sfxThumbs button { padding: 0.125rem; background: #ddd; border: 0.125rem solid #555; line-height: 0; height: 3.625rem; }
   #sfxThumbs svg { width: 100%; height: 100%; display: block; }
 
@@ -253,7 +255,7 @@
     <p>Emojicomics is a browser based tool for creating comics with emoji.</p>
     <p><b>Panels:</b> pick a layout, or split and remove panels. Drag a gutter to resize the panels beside it, or drag the dots near its ends to slant it. Click a gutter to change its width or delete the border there, which joins the panels. Panels are numbered from the top left to the bottom right.</p>
     <p><b>Emoji:</b> click one to add it to the selected panel, or drag it to any panel or into a text box.</p>
-    <p><b>Animation:</b> select an emoji and give it a motion, a journey, or both. On a journey, its panel is a window: the emoji comes from behind the border, and goes behind it. 🎬 plays or stops the animations while you work; saved comics always play them, and a PNG shows everything in its place.</p>
+    <p><b>Animation:</b> select an emoji and give it a motion, a journey, or both. On a journey, its panel is a window: the emoji comes from behind the border, and goes behind it; or it bounces around inside. 🎬 plays or stops the animations while you work; saved comics always play them, and a PNG shows everything in its place.</p>
     <p><b>Shortcodes:</b> in any text, <b>[f]</b>words<b>[/f]</b> makes the letters float away and come back, and <b>[sh]</b>words<b>[/sh]</b> makes them shake. [b]…[/b] is bold, [i]…[/i] italic, [u]…[/u] underline and [s]…[/s] strikethrough. They can go one inside another.</p>
     <p><b>On the page:</b> drag things to move them, also from one panel to another. The square handle resizes, the round one turns, the side one changes a balloon's width, and the yellow one aims its tail. New balloons and captions wrap and grow in the free space around them; one resized by hand keeps the size you give it, until you turn on Fit to space again. The grid of a panel holds what you drag to its points while Snap is on. Double-click a balloon to write in it.</p>
     <p><b>Keys:</b> arrows move the selection, Delete removes it, ⌘D duplicates it, ⌘Z undoes.</p>
@@ -798,25 +800,29 @@
   }
   function drawLettering(it) {
     const b = it.bend / 100, s = it.s, own = chars(it), lines = cutAt(own.length ? own : [{ g: ' ', n: 0 }], g => g === '\n'), letters = [];
-    let W = s, top = 1e9, bot = -1e9;
+    let W = s, top = 1e9, bot = -1e9, side = 0;   // side: how far a ring goes to each side
     lines.forEach((ln, li) => {
       const gs = ln, n = gs.length, seed = it.id * 13 + li * 50;
       const sc = gs.map((g, i) => { const u = n < 2 ? 0 : i / (n - 1) * 2 - 1;
-        return clamp(it.arr === 'grow' ? 1 + b * u * 0.8 : it.arr === 'bulge' ? 1 + b * (1 - u * u) : it.arr === 'scatter' ? 1 + b * (rnd(seed + i) - 0.5) : 1, 0.15, 5); });
+        return clamp(it.arr === 'grow' ? 1 + b * u * 0.8 : it.arr === 'bulge' ? 1 + b * (1 - u * u) : it.arr === 'scatter' ? 1 + b * (rnd(seed + i) - 0.5) : it.arr === 'mix' ? 1 + (i % 2 ? -0.4 : 0.4) * b : 1, 0.15, 5); });
       const adv = gs.map((g, i) => (widthOf(it, [g]) + it.sp) * sc[i]), tot = adv.reduce((a, c) => a + c, 0) || 1;
       let x = -tot / 2;
       W = Math.max(W, tot);
       gs.forEach((g, i) => {
-        const cx = x + adv[i] / 2, u = cx / (tot / 2), z = i % 2 ? 1 : -1; x += adv[i];
+        let cx = x + adv[i] / 2; const u = cx / (tot / 2), z = i % 2 ? 1 : -1; x += adv[i];
         let y = (li - (lines.length - 1) / 2) * s * it.lh, rot = 0;
         if (it.arr === 'arch') { y += b * s * 1.2 * (u * u - 0.4); rot = Math.atan(2.4 * b * s * u / (tot / 2)) * 180 / Math.PI; }
         if (it.arr === 'wave') { y += b * s * 0.6 * Math.sin(u * 4); rot = Math.atan(2.4 * b * s * Math.cos(u * 4) / (tot / 2)) * 180 / Math.PI; }
         if (it.arr === 'zigzag') { y += z * b * s * 0.25; rot = z * b * 14; }
         if (it.arr === 'scatter') { y += (rnd(seed + i + 0.3) - 0.5) * b * s * 0.8; rot = (rnd(seed + i + 0.6) - 0.5) * b * 60; }
+        if (it.arr === 'rise') { y -= b * s * 1.1 * u; rot = -Math.atan(1.1 * b * s / (tot / 2)) * 180 / Math.PI; }
+        if (it.arr === 'tumble') { y += (rnd(seed + i + 0.3) - 0.5) * b * s * 0.3; rot = (rnd(seed + i + 0.6) - 0.5) * b * 220; }
+        if (it.arr === 'ring' && Math.abs(b) > 0.01) { const R = tot / (2 * Math.PI * b), a = cx / R; cx = R * Math.sin(a); y += R * (1 - Math.cos(a)); rot = a * 180 / Math.PI; side = Math.max(side, Math.abs(cx) + s * sc[i] / 2); }
         top = Math.min(top, y - s * sc[i] / 2); bot = Math.max(bot, y + s * sc[i] / 2);
         if (g.g.trim()) letters.push([g, cx, y, rot, sc[i]]);
       });
     });
+    if (side) W = Math.max(s, 2 * side);
     if (top > bot) { top = -s / 2; bot = s / 2; }
     const H = bot - top, my = (top + bot) / 2;   // centred on what is drawn
     const all = (dx, dy, list = letters) => list.map(([g, x, y, rot, k]) => {
@@ -831,6 +837,11 @@
     if (it.back === 'double') svg += union(burst(bx * 1.18, by * 1.2, it.id + 5, 0.4), it.bline, it.bline, 3) + union(burst(bx, by, it.id, 0.36), it.bfill, it.bline, 4);
     if (it.back === 'cloud') svg += union(cloud(bx, by), it.bfill, it.bline, 5);
     if (it.back === 'splat') svg += union(shape(ring(bx, by, 200, (i, a) => 1 + 0.17 * Math.sin(a * 7 + it.id) + 0.1 * Math.sin(a * 11 + it.id * 2))), it.bfill, it.bline, 5);
+    if (it.back === 'star') svg += union(shape(ring(bx * 1.15, by * 1.35, 20, i => i % 2 ? 0.72 : 1.25)), it.bfill, it.bline, 5);
+    if (it.back === 'oval') svg += union(shape(ring(bx * 1.1, by * 1.15, 72)), it.bfill, it.bline, 5);
+    if (it.back === 'box') svg += union(box(bx * 0.95, by * 0.85, s * 0.12), it.bfill, it.bline, 5);
+    if (it.back === 'ribbon') { const e = bx * 1.05 + s * 0.5, q = by * 0.8; svg += union(shape([[-e, -q], [e, -q], [e - s * 0.45, 0], [e, q], [-e, q], [-e + s * 0.45, 0]]), it.bfill, it.bline, 5); }
+    if (it.back === 'heart') svg += union(shape(Array.from({ length: 72 }, (_, i) => { const a = i / 36 * Math.PI, c = k => Math.cos(k * a); return [bx * 1.35 * Math.sin(a) ** 3, by * 1.55 * (-(13 * c(1) - 5 * c(2) - 2 * c(3) - c(4)) / 16 + 0.05)]; })), it.bfill, it.bline, 5);
     if (it.depth > 0) {
       const n = clamp(Math.ceil(it.depth / 3), 1, 16);
       svg += `<g fill="${it.dcol}" stroke="${it.dcol}" stroke-width="${2 * it.lw}" stroke-linejoin="round" ${F}>`;
@@ -862,9 +873,29 @@
     emBounce: ['Bounce', 0.7, 'linear', (s, a) => r1(-0.5 * s * a) + 'px'], emVibrate: ['Vibrate', 0.25, 'linear', (s, a) => r1(0.05 * s * a) + 'px'], emSway: ['Sway', 1.6, 'ease-in-out', (s, a) => r1(15 * a) + 'deg'],
     emPulse: ['Pulse', 1, 'ease-in-out', (s, a) => r4(1 + 0.25 * a)], emFloat: ['Float', 3, 'ease-in-out', (s, a) => r1(0.12 * s * a) + 'px'], emSpin: ['Spin', 2, 'linear', () => 0]
   };
-  const JOURNEYS = { emPass: ['Pass by', 'linear infinite both'], emEnter: ['Come in and stay', 'cubic-bezier(0.2, 0.7, 0.3, 1) both'], emPeek: ['Peek in and out', 'ease-in-out infinite both'] };
+  const JOURNEYS = { emPass: ['Pass by', 'linear infinite both'], emEnter: ['Come in and stay', 'cubic-bezier(0.2, 0.7, 0.3, 1) both'], emPeek: ['Peek in and out', 'ease-in-out infinite both'], emRebound: ['Bounce off the edges', 'linear infinite both'] };
   const travels = it => it.k === 'emoji' && Object.hasOwn(JOURNEYS, it.tr), animated = it => travels(it) || it.k === 'emoji' && Object.hasOwn(MOTIONS, it.mo);
   let playing = false;   // whether what is drawn moves: on the page (🎬) and in saved comics, never in a PNG
+  // emRebound: a long way from edge to edge, leaving each in a random direction, that ends where it began. Each emoji has its own keyframes; ts: seconds to cross the panel
+  function rebound(it, l, half) {
+    const n = l.poly.length, c = [0, 1].map(j => l.poly.reduce((a, q) => a + q[j], 0) / n), home = at(it, l);
+    const sides = l.poly.map((a, i) => { const b = l.poly[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return { a, nx: -(b[1] - a[1]) / L, ny: (b[0] - a[0]) / L }; });   // clockwise: these point inside
+    const off = (s, [x, y]) => s.nx * (x - s.a[0]) + s.ny * (y - s.a[1]), inner = Math.min(half, ...sides.map(s => off(s, c) * 0.8));
+    const pull = clamp(Math.max(0, ...sides.map(s => { const d = off(s, home), m = off(s, c); return d < inner ? (inner - d) / (m - d) : 0; })), 0, 1), start = home.map((v, j) => v + (c[j] - v) * pull);
+    const go = (p, a, from) => {   // straight on from p to the next edge
+      const dx = Math.cos(a), dy = Math.sin(a); let t = Infinity, k = -1;
+      sides.forEach((s, i) => { const v = s.nx * dx + s.ny * dy; if (i === from || v > -1e-6) return; const q = Math.max(0, (inner - off(s, p)) / v); if (q < t) { t = q; k = i; } });
+      return { p: [p[0] + dx * t, p[1] + dy * t], k };
+    };
+    const q = i => rnd(it.id * 5.3 + i * 2.7), a = (Math.floor(4 * q(1)) + 0.2 + 0.6 * q(2)) * Math.PI / 2, last = go(start, a + Math.PI), way = [{ p: start }, go(start, a)];
+    for (let i = 3; i < 90 && (way.length < 24 || way[way.length - 1].k === last.k); i++) {
+      const z = way[way.length - 1], s = sides[z.k], next = go(z.p, Math.atan2(s.ny, s.nx) + (q(i) - 0.5) * 2.5, z.k);
+      if (next.k >= 0) way.push(next);
+    }
+    way.push(last, { p: start });
+    let len = 0; const marks = way.map((w, i) => len += i ? Math.hypot(w.p[0] - way[i - 1].p[0], w.p[1] - way[i - 1].p[1]) : 0), name = 'emWay' + it.id;
+    return { name, secs: r4(Math.max(0.1, +it.ts || 0) * len / ((l.fr.w + l.fr.h) / 2)) || 1, css: `<style>@keyframes ${name} { ${way.map((w, i) => `${r4(100 * marks[i] / (len || 1))}% { transform: translate(${r1(w.p[0] - home[0])}px, ${r1(w.p[1] - home[1])}px); }`).join(' ')} }</style>` };
+  }
   function animate(it, l, svg) {
     const [x, y] = at(it, l), wait = +it.wait || 0;
     if (Object.hasOwn(MOTIONS, it.mo)) {
@@ -874,6 +905,10 @@
     if (travels(it)) {
       const a = it.td * Math.PI / 180, dx = r4(Math.cos(a)), dy = r4(Math.sin(a)), xs = l.poly.map(q => q[0]), ys = l.poly.map(q => q[1]);
       const lift = it.mo === 'emBounce' ? 0.5 * it.s * it.ma / 100 : it.mo === 'emFloat' ? 0.12 * it.s * it.ma / 100 : 0, half = it.s * 0.85 * (it.mo === 'emPulse' ? 1 + 0.25 * it.ma / 100 : 1) + lift;
+      if (it.tr === 'emRebound') {
+        const uneven = ['rough', 'wavy', 'jagged'].includes(l.p.border) ? 1.6 * (6 + l.p.bw * 0.8) : 0, w = rebound(it, l, it.s * 0.6 * (it.mo === 'emPulse' ? 1 + 0.25 * it.ma / 100 : 1) + lift + uneven + (l.p.border === 'none' ? 0 : l.p.bw / 2));
+        return `${w.css}<g data-tr="${it.tr}" style="animation:${w.name} ${w.secs}s ${wait}s ${JOURNEYS[it.tr][1]}">${svg}</g>`;
+      }
       const box = [Math.min(...xs) - half, Math.max(...xs) + half, Math.min(...ys) - half, Math.max(...ys) + half];
       const far = (ux, uy) => Math.max(0, Math.min(ux ? ((ux > 0 ? box[1] : box[0]) - x) / ux : Infinity, uy ? ((uy > 0 ? box[3] : box[2]) - y) / uy : Infinity)), back = far(-dx, -dy), on = far(dx, dy);   // how far to be out of sight, on each side
       svg = `<g data-tr="${it.tr}" style="--ax:${r1(-dx * back)}px;--ay:${r1(-dy * back)}px;--bx:${r1(dx * on)}px;--by:${r1(dy * on)}px;animation:${it.tr} ${Math.max(0.1, +it.ts || 0)}s ${wait}s ${JOURNEYS[it.tr][1]}">${svg}</g>`;
@@ -1523,7 +1558,7 @@ caption {
   const gItem = group('Nothing', 'What is selected on the page');
   const gPanel = group('Panel', 'The selected panel'), gBorder = group('Border', 'The border clicked on the page'), pageTab = group('Page', 'Design and panels of the whole page');
   const section = name => { const g = el('div', { className: 'group' }); pageTab.append(el('div', { className: 'section', textContent: name }), g); return g; }, gPage = section('Page Design'), gLayout = section('Panels');
-  const thumbs = el('div', { id: 'thumbs' }), layoutMenu = el('details', { id: 'layoutMenu' }, el('summary', { textContent: 'Choose a layout' }), thumbs); gLayout.append(layoutMenu);
+  const thumbs = el('div', { id: 'thumbs' }), layoutMenu = el('details', { id: 'layoutMenu', className: 'menu' }, el('summary', { textContent: 'Choose a layout' }), thumbs); gLayout.append(layoutMenu);
   function drawThumbs() {
     thumbs.innerHTML = '';
     for (const [name, t] of LAYOUTS) {
@@ -1603,28 +1638,84 @@ caption {
   });
 
   // lettering ready to use; the words can be changed in the Text panel
-  const gSfx = group('Lettering', 'Lettering ready to use'), sfxBox = el('div', { id: 'sfxThumbs' }); gSfx.append(sfxBox);
-  const SFX = [
-    { t: 'POW!' },
-    { t: 'BOOM!', arr: 'bulge', bend: 60, c1: '#ffffff', c2: '#ffe600', back: 'double', bfill: '#ff7a00', bline: '#b00000', depth: 14 },
-    { t: 'ZAP!', arr: 'zigzag', bend: 90, c1: '#fff700', c2: '#fff700', back: 'burst', bfill: '#5b2bff', depth: 8 },
-    { t: 'CRASH!', arr: 'scatter', bend: 70, c1: '#ff2d2d', c2: '#8a0000', line: '#ffffff', dcol: '#000000', back: 'none', depth: 12 },
-    { t: 'WHOOSH', arr: 'grow', bend: 70, i: true, c1: '#9be8ff', c2: '#0077ff', back: 'none', depth: 6 },
-    { t: 'SPLASH!', arr: 'wave', bend: 60, c1: '#ffffff', c2: '#8fe3ff', line: '#003a8c', dcol: '#003a8c', back: 'splat', bfill: '#1fa2ff', bline: '#003a8c' },
-    { t: 'HA HA HA', arr: 'zigzag', bend: 60, font: 'Comic Sans MS', b: true, c1: '#ff5fb7', c2: '#ff5fb7', back: 'none', depth: 5 },
-    { t: 'Zzz', arr: 'grow', bend: 80, font: 'Comic Sans MS', b: true, c1: '#ffffff', c2: '#c9b8ff', line: '#3b2a7a', dcol: '#3b2a7a', back: 'none', depth: 4, rot: -18 },
-    { t: 'POOF', arr: 'arch', bend: 40, font: 'Arial Black', c1: '#666666', c2: '#222222', lw: 0, depth: 0, back: 'cloud', bfill: '#ffffff', bline: '#444444' },
-    { t: 'CRACK!', arr: 'straight', bend: 0, sp: -2, rot: -10, c1: '#ffffff', c2: '#ffffff', depth: 18, back: 'none' },
-    { t: 'shhh…', arr: 'grow', bend: -70, font: 'Comic Sans MS', i: true, c1: '#555555', c2: '#aaaaaa', lw: 0, depth: 0, back: 'none' },
-    { t: 'LOVE', arr: 'arch', bend: -40, font: 'Georgia', b: true, c1: '#ffd1e8', c2: '#ff2f7d', line: '#7a0036', dcol: '#7a0036', back: 'none', depth: 8 }
-  ];
-  SFX.forEach((s, i) => {
-    const it = { id: 'L' + i, k: 'lettering', ...defaults('lettering', { fr: { w: 400, h: 400 } }), ...s }, b = btn('', 'Add “' + s.t + '”', () => { const n = add('lettering', { ...s }); focusTextIfWide(n.id); });
-    it.id = 1000 + i;
-    const d = drawLettering(it), w = d.fw * (it.back === 'none' ? 1.1 : 0.8), h = d.fh * (it.back === 'none' ? 1.2 : 0.8);
-    b.innerHTML = `<svg viewBox="${r1(-w / 2)} ${r1(-h / 2)} ${r1(w)} ${r1(h)}"><g transform="rotate(${it.rot || 0})">${d.svg.replaceAll('g' + it.id, 'gL' + i)}</g></svg>`;
-    sfxBox.append(b);
-  });
+  const gSfx = group('Lettering', 'Lettering ready to use'), sfxBox = el('div', { id: 'sfxThumbs' }), sfxMenu = el('details', { id: 'sfxMenu', className: 'menu' }, el('summary', { textContent: 'Choose lettering' }), sfxBox); gSfx.append(sfxMenu);
+  const SFX = {
+    Hits: [
+      { t: 'POW!' },
+      { t: 'BOOM!', arr: 'bulge', bend: 60, c1: '#ffffff', c2: '#ffe600', back: 'double', bfill: '#ff7a00', bline: '#b00000', depth: 14 },
+      { t: 'CRASH!', arr: 'scatter', bend: 70, c1: '#ff2d2d', c2: '#8a0000', line: '#ffffff', dcol: '#000000', back: 'none', depth: 12 },
+      { t: 'CRACK!', arr: 'straight', bend: 0, sp: -2, rot: -10, c1: '#ffffff', c2: '#ffffff', depth: 18, back: 'none' },
+      { t: 'BAM!', arr: 'rise', bend: 30, c1: '#ffffff', c2: '#ffffff', back: 'star', bfill: '#ff2d2d', depth: 8 },
+      { t: 'WHAM!', arr: 'bulge', bend: 50, font: 'Arial Black', i: true, c1: '#ff9d00', c2: '#ff2d00', back: 'star', bfill: '#fff04a', depth: 12 },
+      { t: 'KAPOW!', arr: 'mix', bend: 60, c1: '#00e5ff', c2: '#0057ff', back: 'double', bfill: '#ffee00', bline: '#ff2d7a', depth: 12 },
+      { t: 'SMASH!', arr: 'tumble', bend: 25, font: 'Arial Black', c1: '#ffffff', c2: '#bdbdbd', back: 'splat', bfill: '#7a1fa2', depth: 14 },
+      { t: 'THUD', arr: 'arch', bend: -25, font: 'Arial Black', c1: '#8d6e63', c2: '#3e2723', line: '#ffffff', depth: 20, dcol: '#1b0f0b', back: 'none' },
+      { t: 'BONK', arr: 'zigzag', bend: 70, font: 'Comic Sans MS', b: true, c1: '#ffd54a', c2: '#ffb300', back: 'oval', bfill: '#00a6a6', depth: 6 }
+    ],
+    Noises: [
+      { t: 'ZAP!', arr: 'zigzag', bend: 90, c1: '#fff700', c2: '#fff700', back: 'burst', bfill: '#5b2bff', depth: 8 },
+      { t: 'SPLASH!', arr: 'wave', bend: 60, c1: '#ffffff', c2: '#8fe3ff', line: '#003a8c', dcol: '#003a8c', back: 'splat', bfill: '#1fa2ff', bline: '#003a8c' },
+      { t: 'VROOM', arr: 'grow', bend: 60, i: true, font: 'Arial Black', c1: '#ffe600', c2: '#ff3c00', back: 'none', depth: 16, dcol: '#5a0000' },
+      { t: 'RING\nRING', arr: 'zigzag', bend: 60, font: 'Trebuchet MS', b: true, c1: '#ffffff', c2: '#ffffff', back: 'burst', bfill: '#00a651', depth: 5 },
+      { t: 'TICK TOCK', arr: 'mix', bend: 40, font: 'Courier New', b: true, c1: '#222222', c2: '#222222', lw: 0, depth: 0, back: 'box', bfill: '#fff7dc', bline: '#222222' },
+      { t: 'KNOCK\nKNOCK', arr: 'scatter', bend: 40, font: 'Verdana', b: true, c1: '#d7a86e', c2: '#8a5a2b', depth: 8, dcol: '#3b2410', back: 'none' },
+      { t: 'BEEP BEEP', arr: 'straight', bend: 0, font: 'Courier New', b: true, c1: '#39ff14', c2: '#39ff14', lw: 0, depth: 0, back: 'box', bfill: '#101010', bline: '#39ff14' },
+      { t: 'BZZZZ', arr: 'wave', bend: 90, font: 'Verdana', b: true, i: true, c1: '#ffe600', c2: '#ffb300', depth: 6, back: 'none' },
+      { t: 'RUMBLE', arr: 'scatter', bend: 50, c1: '#9e9e9e', c2: '#424242', line: '#ffffff', depth: 16, back: 'none' },
+      { t: 'SPLAT!', arr: 'tumble', bend: 20, c1: '#eaffb0', c2: '#8ee000', line: '#1f4d00', dcol: '#1f4d00', back: 'splat', bfill: '#46b800', bline: '#1f4d00', depth: 8 },
+      { t: 'drip drip', arr: 'rise', bend: -60, font: 'Comic Sans MS', b: true, c1: '#d6f4ff', c2: '#1f8fff', line: '#003a8c', lw: 4, depth: 0, back: 'none' },
+      { t: 'CLICK', arr: 'straight', bend: 0, font: 'Tahoma', b: true, c1: '#ffffff', c2: '#ffffff', lw: 4, depth: 3, back: 'none' }
+    ],
+    Movement: [
+      { t: 'WHOOSH', arr: 'grow', bend: 70, i: true, c1: '#9be8ff', c2: '#0077ff', back: 'none', depth: 6 },
+      { t: 'POOF', arr: 'arch', bend: 40, font: 'Arial Black', c1: '#666666', c2: '#222222', lw: 0, depth: 0, back: 'cloud', bfill: '#ffffff', bline: '#444444' },
+      { t: 'ZOOM!', arr: 'grow', bend: -60, i: true, c1: '#ffffff', c2: '#ff7ab8', line: '#5b005b', dcol: '#5b005b', back: 'none', depth: 10 },
+      { t: 'BOING!', arr: 'wave', bend: 100, font: 'Comic Sans MS', b: true, c1: '#b6ff3b', c2: '#00b050', line: '#003d1a', dcol: '#003d1a', back: 'none', depth: 6 },
+      { t: 'SWISH', arr: 'rise', bend: 60, font: 'Georgia', i: true, b: true, c1: '#e0f7ff', c2: '#52c7ea', line: '#0b4a6f', lw: 4, depth: 0, back: 'none' },
+      { t: 'TA-DA!', arr: 'arch', bend: 45, font: 'Georgia', b: true, c1: '#fff3b0', c2: '#e0a100', line: '#5a3d00', dcol: '#5a3d00', back: 'star', bfill: '#b3002d', bline: '#5a3d00', depth: 8 },
+      { t: 'ROUND AND ROUND ', arr: 'ring', bend: 100, font: 'Trebuchet MS', b: true, c1: '#ff8a00', c2: '#ff2d7a', lw: 4, depth: 4, back: 'none' }
+    ],
+    Voices: [
+      { t: 'HA HA HA', arr: 'zigzag', bend: 60, font: 'Comic Sans MS', b: true, c1: '#ff5fb7', c2: '#ff5fb7', back: 'none', depth: 5 },
+      { t: 'Zzz', arr: 'grow', bend: 80, font: 'Comic Sans MS', b: true, c1: '#ffffff', c2: '#c9b8ff', line: '#3b2a7a', dcol: '#3b2a7a', back: 'none', depth: 4, rot: -18 },
+      { t: 'shhh…', arr: 'grow', bend: -70, font: 'Comic Sans MS', i: true, c1: '#555555', c2: '#aaaaaa', lw: 0, depth: 0, back: 'none' },
+      { t: 'AAAH!', arr: 'grow', bend: 90, c1: '#ffffff', c2: '#ffffff', line: '#c40000', dcol: '#c40000', lw: 7, depth: 6, back: 'none' },
+      { t: 'NOOOO!', arr: 'bulge', bend: 90, c1: '#ff4040', c2: '#5a0000', back: 'burst', bfill: '#111111', bline: '#ff4040', line: '#ffffff', depth: 0 },
+      { t: 'BOO!', arr: 'wave', bend: 70, font: 'Georgia', b: true, c1: '#ffffff', c2: '#c8b6ff', back: 'cloud', bfill: '#3a1d6e', bline: '#111111', depth: 6 },
+      { t: 'WOW!', arr: 'bulge', bend: 40, font: 'Arial Black', c1: '#ff5fb7', c2: '#7a2bff', line: '#ffffff', dcol: '#2b0a5e', back: 'star', bfill: '#ffe600', depth: 10 },
+      { t: 'YAY!', arr: 'tumble', bend: 20, font: 'Comic Sans MS', b: true, c1: '#fff04a', c2: '#ff8a00', back: 'cloud', bfill: '#38c6f4', depth: 6 },
+      { t: 'hmm…', arr: 'wave', bend: 30, font: 'Georgia', i: true, c1: '#444444', c2: '#444444', lw: 0, depth: 0, back: 'cloud', bfill: '#ffffff', bline: '#444444' },
+      { t: 'UGH', arr: 'arch', bend: -40, font: 'Verdana', b: true, c1: '#c5d86d', c2: '#5f7a00', line: '#263000', dcol: '#263000', back: 'none', depth: 8 }
+    ],
+    Feelings: [
+      { t: 'LOVE', arr: 'arch', bend: -40, font: 'Georgia', b: true, c1: '#ffd1e8', c2: '#ff2f7d', line: '#7a0036', dcol: '#7a0036', back: 'none', depth: 8 },
+      { t: 'XOXO', arr: 'mix', bend: 25, font: 'Comic Sans MS', b: true, c1: '#ffffff', c2: '#ffffff', line: '#9c0040', lw: 4, depth: 0, back: 'heart', bfill: '#ff3d7f', bline: '#9c0040' },
+      { t: 'YES!', arr: 'rise', bend: 40, font: 'Arial Black', c1: '#ffffff', c2: '#ffffff', back: 'oval', bfill: '#00b050', depth: 6 },
+      { t: 'NO!', arr: 'straight', bend: 0, font: 'Arial Black', c1: '#ffffff', c2: '#ffffff', back: 'oval', bfill: '#e3001b', depth: 6 },
+      { t: '???', arr: 'scatter', bend: 60, font: 'Georgia', b: true, c1: '#ffffff', c2: '#a6c8ff', line: '#1b2a6b', dcol: '#1b2a6b', back: 'none', depth: 8 },
+      { t: '!!!', arr: 'grow', bend: 60, c1: '#ffea00', c2: '#ff0000', back: 'none', depth: 10 }
+    ],
+    Titles: [
+      { t: 'THE END', arr: 'arch', bend: 20, font: 'Georgia', b: true, c1: '#ffffff', c2: '#ffffff', lw: 0, depth: 3, back: 'ribbon', bfill: '#b3002d', bline: '#3d0010' },
+      { t: 'MEANWHILE…', arr: 'straight', bend: 0, font: 'Comic Sans MS', b: true, c1: '#000000', c2: '#000000', lw: 0, depth: 0, back: 'box', bfill: '#ffe600' },
+      { t: 'TO BE\nCONTINUED', arr: 'straight', bend: 0, font: 'Georgia', i: true, b: true, c1: '#000000', c2: '#000000', lw: 0, depth: 0, back: 'box', bfill: '#ffffff' },
+      { t: 'Once upon a time', arr: 'wave', bend: 20, font: 'Times New Roman', i: true, b: true, c1: '#5a3d00', c2: '#5a3d00', lw: 0, depth: 0, back: 'ribbon', bfill: '#fff3cf', bline: '#8a6a1f' }
+    ]
+  };
+  sfxMenu.ontoggle = () => {   // drawn the first time the menu opens
+    if (!sfxMenu.open || sfxBox.firstChild) return;
+    let i = 0;
+    for (const [name, list] of Object.entries(SFX)) {
+      sfxBox.append(el('div', { className: 'sfxName', textContent: name }));
+      for (const s of list) {
+        const words = s.t.replace(/\s+/g, ' ').trim(), id = 1e6 + i++, it = { k: 'lettering', ...defaults('lettering', { fr: { w: 400, h: 400 } }), ...s, id };
+        const b = btn('', 'Add “' + words + '”', () => { sfxMenu.open = false; const n = add('lettering', { ...s }); focusTextIfWide(n.id); });
+        const d = drawLettering(it), w = d.fw * (it.back === 'none' ? 1.1 : 0.8), h = d.fh * (it.back === 'none' ? 1.2 : it.back === 'star' || it.back === 'heart' ? 1.02 : 0.8);
+        b.innerHTML = `<svg viewBox="${r1(-w / 2)} ${r1(-h / 2)} ${r1(w)} ${r1(h)}"><g transform="rotate(${it.rot || 0})">${d.svg}</g></svg>`;
+        sfxBox.append(b);
+      }
+    }
+  };
   // the defaults as code: changed, applied and saved by name
   const gLook = group('Defaults', 'How new things look'), lookBox = el('textarea', { id: 'lookCode', spellcheck: false, value: lookCode, title: 'How new emoji, balloons and captions look, as CSS' }), lookSay = el('div', { className: 'hint' });
   const lookPick = el('select', { title: 'Styles saved in this browser: picking one applies it' });
@@ -1684,7 +1775,7 @@ caption {
     if (it.k === 'thought') choice(g, 'Balloon', ...val('shape'), [['cloud', 'Cloud'], ['round', 'Round'], ['whisper', 'Dashed']]);
     if (it.k === 'caption') { choice(g, 'Box', ...val('shape'), [['box', 'Box'], ['rounded', 'Rounded'], ['plain', 'No box']]); choice(g, 'Align', ...val('align'), [['left', 'Left'], ['center', 'Center'], ['right', 'Right']]); }
     if (it.k === 'lettering') {
-      choice(g, 'Letters', ...val('arr'), [['straight', 'Straight'], ['arch', 'Arch'], ['wave', 'Wave'], ['grow', 'Grow'], ['bulge', 'Bulge'], ['zigzag', 'Zigzag'], ['scatter', 'Scatter']]);
+      choice(g, 'Letters', ...val('arr'), [['straight', 'Straight'], ['arch', 'Arch'], ['wave', 'Wave'], ['grow', 'Grow'], ['bulge', 'Bulge'], ['zigzag', 'Zigzag'], ['scatter', 'Scatter'], ['rise', 'Rise'], ['mix', 'Big and small'], ['tumble', 'Tumble'], ['ring', 'Ring']]);
       num(g, 'Amount', ...val('bend'), { step: 10, min: -200, max: 200, title: 'How strongly the letters bend, grow or scatter (negative: the other way)' });
     }
     let size;
@@ -1702,7 +1793,7 @@ caption {
       color(g, 'Color', ...val('c1')); color(g, '2nd color', ...val('c2'));
       color(g, 'Outline', ...val('line')); num(g, 'Outline width', ...val('lw'), { min: 0, max: 60 });
       pair(num(g, 'Depth', ...val('depth'), { step: 2, min: 0, max: 200 }), num(g, 'Spacing', ...val('sp'), { min: -200, max: 300, title: 'Space between the letters' })); color(g, 'Depth color', ...val('dcol'));
-      choice(g, 'Behind', ...val('back'), [['none', 'Nothing'], ['burst', 'Burst'], ['double', 'Double burst'], ['cloud', 'Cloud'], ['splat', 'Splat']]);
+      choice(g, 'Behind', ...val('back'), [['none', 'Nothing'], ['burst', 'Burst'], ['double', 'Double burst'], ['cloud', 'Cloud'], ['splat', 'Splat'], ['star', 'Star'], ['oval', 'Oval'], ['box', 'Box'], ['ribbon', 'Ribbon'], ['heart', 'Heart']]);
       const a = color(g, 'Burst color', ...val('bfill')), b = color(g, 'Burst line', ...val('bline'));
       ctl.push(() => { a.hidden = b.hidden = cur().back === 'none'; });
     } else if (it.k !== 'emoji') {
@@ -1717,8 +1808,8 @@ caption {
       const speed = num(g, 'Speed %', ...again('ms'), { step: 10, min: 5, max: 1000 }), amount = num(g, 'Amount', ...again('ma'), { step: 10, min: 0, max: 1000, title: 'How far, or how much, in %' }), p1 = pair(speed, amount);
       choice(g, 'Journey', ...again('tr'), list(JOURNEYS));
       const way = choice(g, 'Moves', () => String(cur().td), v => { cur().td = +v; since = null; }, [['0', 'To the right'], ['180', 'To the left'], ['270', 'Up'], ['90', 'Down'], ['315', 'Up and right'], ['225', 'Up and left'], ['45', 'Down and right'], ['135', 'Down and left']]);
-      const secs = num(g, 'Seconds', ...again('ts'), { step: 0.5, min: 0.1, max: 600, title: 'How long the journey takes' }), wait = num(g, 'Wait', ...again('wait'), { step: 0.5, min: 0, max: 600, title: 'Seconds before it starts' }), p2 = pair(secs, wait);
-      ctl.push(() => { const t = travels(cur()); p1.hidden = !cur().mo; amount.hidden = cur().mo === 'emSpin'; way.hidden = secs.hidden = !t; p2.hidden = !animated(cur()); });
+      const secs = num(g, 'Seconds', ...again('ts'), { step: 0.5, min: 0.1, max: 600, title: 'How long the journey takes (bouncing off the edges: to cross the panel)' }), wait = num(g, 'Wait', ...again('wait'), { step: 0.5, min: 0, max: 600, title: 'Seconds before it starts' }), p2 = pair(secs, wait);
+      ctl.push(() => { const t = travels(cur()); p1.hidden = !cur().mo; amount.hidden = cur().mo === 'emSpin'; secs.hidden = !t; way.hidden = !t || cur().tr === 'emRebound'; p2.hidden = !animated(cur()); });
     }
     const r = row(g, '');
     if (it.k === 'emoji') r.append(toggle('↔︎ Flip', 'Mirror the emoji', ...val('flip')));
