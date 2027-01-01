@@ -175,6 +175,7 @@
   .modal .box { position: relative; max-width: 35rem; width: 85vw; max-height: 80vh; overflow: auto; box-sizing: border-box;
     background: #fff; color: #000; padding: 1.5rem 1.75rem; font: 0.9375rem/1.5 sans-serif; border-radius: 0.375rem; }
   .modal h2 { margin-top: 0; }
+  .modal ul { margin: 0.75rem 0; padding-left: 1.4em; } .modal li { margin: 0.375rem 0; }
   .modalX { position: absolute; top: 0.5rem; right: 0.625rem; font-size: 1.125rem; border: none; background: none; }
 
   /* small windows lying down (after the rest, so that it wins): the emoji beside the text, too */
@@ -263,14 +264,16 @@
 <div id="modal" class="modal">
   <div class="box">
     <button class="modalX" id="modalClose" aria-label="Close">×</button>
-    <h2>About Emoji Comics Builder</h2>
-    <p>Emoji Comics Builder is a browser based tool for creating comics with emoji.</p>
-    <p><b>Panels:</b> pick a layout, or split and remove panels. Drag a gutter to resize the panels beside it, or drag the dots near its ends to slant it. Click a gutter to change its width or delete the border there, which joins the panels. Panels are numbered from the top left to the bottom right.</p>
-    <p><b>Emoji:</b> click one to add it to the selected panel, or drag it to any panel or into a text box.</p>
-    <p><b>Animation:</b> select an emoji and give it a motion, a journey, or both. On a journey, its panel is a window: the emoji comes from behind the border, and goes behind it; or it bounces around inside. 🎬 plays or stops the animations while you work; saved comics always play them, and a PNG shows everything in its place. MP4 makes a silent video with them. The tail of a balloon can follow an emoji: select the balloon and choose it in Tail follows.</p>
-    <p><b>Shortcodes:</b> in any text, <b>[f]</b>words<b>[/f]</b> makes the letters float away and come back, and <b>[sh]</b>words<b>[/sh]</b> makes them shake. [b]…[/b] is bold, [i]…[/i] italic, [u]…[/u] underline and [s]…[/s] strikethrough. They can go one inside another.</p>
-    <p><b>On the page:</b> drag things to move them, also from one panel to another. The square handle resizes, the round one turns, the side one changes a balloon's width, and the yellow one aims its tail. New balloons and captions wrap and grow in the free space around them; one resized by hand keeps the size you give it, until you turn on Fit to space again. The grid of a panel holds what you drag to its points while Snap is on. Double-click a balloon to write in it.</p>
-    <p><b>Keys:</b> arrows move the selection, Delete removes it, ⌘D duplicates it, ⌘Z undoes.</p>
+    <h2>Emoji Comics</h2>
+    <p>A creative project to explore comics &amp; emoji on the Web, by <a href="https://leonardoflores.net" target="_blank" rel="noopener">Leonardo Flores</a>.</p>
+    <p>Made with <a href="https://leo-elo.github.io/tools/emoji-comics-builder/" target="_blank" rel="noopener">Emoji Comics Builder</a>, a tool to create emoji comics.</p>
+    <p>This project has three development vectors:</p>
+    <ul>
+      <li>Tool Building: developing a tool called <a href="https://leo-elo.github.io/tools/emoji-comics-builder/" target="_blank" rel="noopener">Emoji Comics Builder</a> by vibe coding with Claude.</li>
+      <li>Creation: using the <a href="https://leo-elo.github.io/tools/emoji-comics-builder/" target="_blank" rel="noopener">Emoji Comics Builder</a> to create and publish a webcomic titled <a href="https://emojicomics.net/" target="_blank" rel="noopener">Emoji Comics</a>.</li>
+      <li>Research: learning and sharing insights from developing the tool and creating with it.</li>
+    </ul>
+    <p>I hope you enjoy this project!</p>
     <p><i>Emoji Comics Builder</i> © 2026 by <a href="https://leonardoflores.net" target="_blank" rel="noopener">Leonardo Flores</a> is licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="license noopener">CC BY-NC-SA 4.0</a></p>
   </div>
 </div>
