@@ -771,8 +771,10 @@
     if (!cs.some(c => c.f || c.sh)) return `<text x="${r1(x + it.sp / 2)}" y="${r1(y + it.s * 0.35)}"${deco(it)}>${runs(cs, ['b', 'i', 'u', 's']).map(q => q[0].b || q[0].i || q[0].u || q[0].s ? `<tspan${heavy(q[0])}${deco({ u: q[0].u, st: q[0].s })}>${words(q)}</tspan>` : words(q)).join('')}</text>`;
     let left = x - w / 2;
     return runs(cs, ['sh']).map(part => { const svg = runs(part, ['b', 'i', 'u', 's', 'f'], true).map(q => {
-      const c = q[0], adv = widthOf(it, q) + it.sp * q.length, mid = left + adv / 2, d = heavy(c) + deco({ u: it.u || c.u, st: it.st || c.s }); left += adv;
-      return c.f && c.g.trim() ? `<g transform="translate(${r1(mid)} ${r1(y)})"><text${playing && it.id !== moving ? ` style="${drift(it, c.n)}"` : ''} y="${r1(it.s * 0.35)}"${d}>${words(q)}</text></g>` : `<text x="${r1(mid)}" y="${r1(y + it.s * 0.35)}"${d}>${words(q)}</text>`;
+      let m = 0, z = q.length; while (m < z && !q[m].g.trim()) m++; while (z > m && !q[z - 1].g.trim()) z--;   // without the spaces at its ends: Safari doesn't count them when it centers a text
+      const c = q[0], adv = widthOf(it, q) + it.sp * q.length, word = q.slice(m, z), mid = left + widthOf(it, q.slice(0, m)) + it.sp * m + (widthOf(it, word) + it.sp * word.length) / 2, d = heavy(c) + deco({ u: it.u || c.u, st: it.st || c.s }); left += adv;
+      if (!word.length && !d) return '';
+      return c.f && c.g.trim() ? `<g transform="translate(${r1(mid)} ${r1(y)})"><text${playing && it.id !== moving ? ` style="${drift(it, c.n)}"` : ''} y="${r1(it.s * 0.35)}"${d}>${words(q)}</text></g>` : `<text x="${r1(mid)}" y="${r1(y + it.s * 0.35)}"${d}>${words(word)}</text>`;
     }).join(''); return part[0].sh ? shaken(it, svg) : svg; }).join('');
   }
   function drawText(it) {   // speech, thought, caption
