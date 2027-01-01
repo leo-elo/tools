@@ -168,12 +168,12 @@
   .fmt .row button, .fmt .row select, .fmt .row input { font-size: 0.8125rem; }
   .sline.on textarea { border-color: #fff; background: #2b2b2b; }
 
-  #modal { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; }
-  #modal.open { display: flex; }
-  #modal .box { position: relative; max-width: 35rem; width: 85vw; max-height: 80vh; overflow: auto; box-sizing: border-box;
+  .modal { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; }
+  .modal.open { display: flex; }
+  .modal .box { position: relative; max-width: 35rem; width: 85vw; max-height: 80vh; overflow: auto; box-sizing: border-box;
     background: #fff; color: #000; padding: 1.5rem 1.75rem; font: 0.9375rem/1.5 sans-serif; border-radius: 0.375rem; }
-  #modal h2 { margin-top: 0; }
-  #modalClose { position: absolute; top: 0.5rem; right: 0.625rem; font-size: 1.125rem; border: none; background: none; }
+  .modal h2 { margin-top: 0; }
+  .modalX { position: absolute; top: 0.5rem; right: 0.625rem; font-size: 1.125rem; border: none; background: none; }
 
   /* small windows lying down (after the rest, so that it wins): the emoji beside the text, too */
   @media (max-height: 500px) and (max-width: 1000px) and (min-aspect-ratio: 5/4), (max-width: 900px) and (max-height: 600px) and (min-aspect-ratio: 5/4) {
@@ -231,7 +231,7 @@
       </div>
     </section>
     <section class="panel" id="textPanel">
-      <div class="head"><span>Text</span></div>
+      <div class="head"><span>Text</span><button id="codesBtn" title="Shortcodes: format or animate part of a text" aria-label="Shortcodes">[ ]</button></div>
       <div id="script"></div>
     </section>
   </div>
@@ -239,9 +239,16 @@
 <button class="pageArrow" id="pagePrev" aria-label="Previous column">◀︎</button>
 <button class="pageArrow" id="pageNext" aria-label="Next column">▶︎</button>
 
-<div id="modal">
+<div id="codes" class="modal">
   <div class="box">
-    <button id="modalClose" aria-label="Close">×</button>
+    <button class="modalX" id="codesClose" aria-label="Close">×</button>
+    <h2>Shortcodes</h2>
+    <p><b>[f]</b>float<b>[/f]</b><br><b>[b]</b>bold<b>[/b]</b><br><b>[i]</b>italic<b>[/i]</b><br><b>[u]</b>underline<b>[/u]</b><br><b>[s]</b>strikethrough<b>[/s]</b></p>
+  </div>
+</div>
+<div id="modal" class="modal">
+  <div class="box">
+    <button class="modalX" id="modalClose" aria-label="Close">×</button>
     <h2>About Emojicomics</h2>
     <p>Emojicomics is a browser based tool for creating comics with emoji.</p>
     <p><b>Panels:</b> pick a layout, or split and remove panels. Drag a gutter to resize the panels beside it, or drag the dots near its ends to slant it. Click a gutter to change its width or delete the border there, which joins the panels. Panels are numbered from the top left to the bottom right.</p>
@@ -1276,7 +1283,7 @@ caption {
     if (t && l && graphemes(t).length === 1) addEmoji(t, { l, x: (x - l.fr.x) / l.fr.w, y: (y - l.fr.y) / l.fr.h });
   });
   addEventListener('keydown', e => {
-    if (e.key === 'Escape') { $('modal').classList.remove('open'); return; }
+    if (e.key === 'Escape') { $('codes').classList.remove('open'); $('modal').classList.remove('open'); return; }
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox') return;
     const cmd = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
     if (cmd && k === 'z') { e.preventDefault(); (e.shiftKey ? $('redo') : $('undo')).click(); return; }
@@ -1929,6 +1936,9 @@ caption {
     if (!document.fullscreenEnabled) $(b).hidden = true;
     $(b).onclick = () => document.fullscreenElement ? document.exitFullscreen() : target.requestFullscreen().catch(() => {});
   }
+  $('codesBtn').onclick = () => $('codes').classList.add('open');
+  $('codesClose').onclick = () => $('codes').classList.remove('open');
+  $('codes').onclick = e => { if (e.target === $('codes')) $('codes').classList.remove('open'); };
   $('about').onclick = () => $('modal').classList.add('open');
   $('modalClose').onclick = () => $('modal').classList.remove('open');
   $('modal').onclick = e => { if (e.target === $('modal')) $('modal').classList.remove('open'); };
