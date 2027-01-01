@@ -202,6 +202,7 @@
         <button id="load" title="Open a comic saved from Emojicomics">Load</button>
         <button id="copy" title="Copy the comic's HTML code">Copy</button>
         <button id="png" title="Save the comic as a PNG image">PNG</button>
+        <button id="mp4" title="Save the comic as an MP4 video, with its animations">MP4</button>
         <button id="fullscreenAll" title="Fullscreen (whole tool)" aria-label="Fullscreen (whole tool)">⛶</button><button id="about" title="About">?</button>
         <input type="file" id="file" accept=".html,.htm" hidden>
       </span></section>
@@ -248,6 +249,17 @@
     <p><b>[f]</b>float<b>[/f]</b><br><b>[sh]</b>shake<b>[/sh]</b><br><b>[b]</b>bold<b>[/b]</b><br><b>[i]</b>italic<b>[/i]</b><br><b>[u]</b>underline<b>[/u]</b><br><b>[s]</b>strikethrough<b>[/s]</b></p>
   </div>
 </div>
+<div id="film" class="modal">
+  <div class="box">
+    <button class="modalX" id="filmClose" aria-label="Close">×</button>
+    <h2>MP4 video</h2>
+    <div class="group">
+      <div class="row"><label for="filmShape">Shape</label><select id="filmShape"><option value="tall">Vertical, for reels · 1080 × 1920</option><option value="wide">As drawn</option></select></div>
+      <div class="row"><label for="filmSecs">Seconds</label><input id="filmSecs" type="number" min="3" max="90" step="any" value="12"></div>
+      <div class="row"><button id="filmGo">Save</button></div>
+    </div>
+  </div>
+</div>
 <div id="modal" class="modal">
   <div class="box">
     <button class="modalX" id="modalClose" aria-label="Close">×</button>
@@ -255,7 +267,7 @@
     <p>Emojicomics is a browser based tool for creating comics with emoji.</p>
     <p><b>Panels:</b> pick a layout, or split and remove panels. Drag a gutter to resize the panels beside it, or drag the dots near its ends to slant it. Click a gutter to change its width or delete the border there, which joins the panels. Panels are numbered from the top left to the bottom right.</p>
     <p><b>Emoji:</b> click one to add it to the selected panel, or drag it to any panel or into a text box.</p>
-    <p><b>Animation:</b> select an emoji and give it a motion, a journey, or both. On a journey, its panel is a window: the emoji comes from behind the border, and goes behind it; or it bounces around inside. 🎬 plays or stops the animations while you work; saved comics always play them, and a PNG shows everything in its place. The tail of a balloon can follow an emoji: select the balloon and choose it in Tail follows.</p>
+    <p><b>Animation:</b> select an emoji and give it a motion, a journey, or both. On a journey, its panel is a window: the emoji comes from behind the border, and goes behind it; or it bounces around inside. 🎬 plays or stops the animations while you work; saved comics always play them, and a PNG shows everything in its place. MP4 makes a silent video with them. The tail of a balloon can follow an emoji: select the balloon and choose it in Tail follows.</p>
     <p><b>Shortcodes:</b> in any text, <b>[f]</b>words<b>[/f]</b> makes the letters float away and come back, and <b>[sh]</b>words<b>[/sh]</b> makes them shake. [b]…[/b] is bold, [i]…[/i] italic, [u]…[/u] underline and [s]…[/s] strikethrough. They can go one inside another.</p>
     <p><b>On the page:</b> drag things to move them, also from one panel to another. The square handle resizes, the round one turns, the side one changes a balloon's width, and the yellow one aims its tail. New balloons and captions wrap and grow in the free space around them; one resized by hand keeps the size you give it, until you turn on Fit to space again. The grid of a panel holds what you drag to its points while Snap is on. Double-click a balloon to write in it.</p>
     <p><b>Keys:</b> arrows move the selection, Delete removes it, ⌘D duplicates it, ⌘Z undoes.</p>
@@ -545,8 +557,8 @@
   }
   // goes into saved comics: sets the panels, whole and in their order, in the rows that fill the window best (the last place in a row can hold two or three, one under the other);
   // if the words would be too small to read, the page scrolls. o.s: each panel's smallest letters
-  function fitToScreen(o) {
-    const svg = document.querySelector('svg'), parts = [...svg.querySelectorAll('[data-b]')], over = [...svg.querySelectorAll('[data-o]')], bg = svg.querySelector('rect'), edge = o.b && svg.querySelector('[data-edge]'), credit = svg.querySelector('[data-cr]');
+  function fitToScreen(o, window = self) {
+    const document = window.document, svg = document.querySelector('svg'), parts = [...svg.querySelectorAll('[data-b]')], over = [...svg.querySelectorAll('[data-o]')], bg = svg.querySelector('rect'), edge = o.b && svg.querySelector('[data-edge]'), credit = svg.querySelector('[data-cr]');
     // the panels are lined up by their own edges, and their borders stay as thick as drawn, whatever the size of each panel
     const box = parts.map(p => { const [x, y, w, h] = p.dataset.b.split(' ').map(Number), e = +p.dataset.e || 0; return [x + e, y + e, w - 2 * e, h - 2 * e]; });
     const lines = parts.map(p => [...p.children].filter(c => c.hasAttribute('stroke-width')).map(c => [c, ['stroke-width', 'stroke-dasharray'].filter(a => c.hasAttribute(a)).map(a => [a, c.getAttribute(a).split(' ')])]));
@@ -594,7 +606,7 @@
       if (credit) credit.setAttribute('transform', `translate(0 ${p.h - o.h})`);
       svg.style.cssText = `width:${o.w * k}px;height:${p.h * k}px;margin:${Math.max(0, (h - p.h * k) / 2)}px auto 0`;
     };
-    place(); addEventListener('resize', place);
+    place(); window.addEventListener('resize', place);
   }
 
   // ---- Drawing: panels ----
@@ -790,8 +802,8 @@
   }
   // the emoji that the tail of a balloon follows (fo: its id, 0 for none), while it's in the same panel
   function followed(it) { const f = it.fo && it.tail && find(it.fo), b = f && find(it.id); return b && f.l === b.l && f.it.k === 'emoji' ? f.it : null; }
-  // keeps the tips of those tails at the edge of their emoji, on the side of the balloon, as it moves
-  function followTails(svg, tailOf) {
+  // keeps the tips of those tails at the edge of their emoji, on the side of the balloon, as it moves. byHand: gives the function that does it once
+  function followTails(svg, tailOf, byHand) {
     const list = [...svg.querySelectorAll('[data-tail]')].map(g => {
       const q = JSON.parse(g.dataset.tail), chain = [], balloon = g.closest('[data-i]'); let n = svg.querySelector(`g[data-i="${q.to}"]`);
       const home = n && n.transform.baseVal.consolidate().matrix, back = balloon.transform.baseVal.consolidate().matrix.inverse();
@@ -807,8 +819,9 @@
         const now = tailOf(o.q, x * k, y * k, Math.max(-1, Math.min(1, -x / (o.q.rx * 0.6))));   // the curve turns over little by little, under the balloon
         if (now !== o.was) o.g.innerHTML = o.was = now;
       }
-      requestAnimationFrame(step);
+      if (!byHand) requestAnimationFrame(step);
     };
+    if (byHand) return step;
     step();
   }
   function drawText(it) {   // speech, thought, caption
@@ -2006,9 +2019,9 @@ caption {
     works.set(id, o); kv('work', o).catch(() => kv('work', { id, name: o.name })).catch(() => {});   // for the comic left in this browser
   }
   async function writeTo(handle, blob) { const w = await handle.createWritable(); await w.write(blob); await w.close(); }
-  async function saveAs(ext, make, button) {
+  async function saveAs(ext, make, button, tag = '') {
     const id = doc.wk, { name: own, handle } = works.get(id) || {}, page = ext === '.html';
-    let name = prompt(page && handle ? 'Save as (with the same name, it replaces the file):' : 'Save in comics as:', (own || suggestedName()) + ext);
+    let name = prompt(page && handle ? 'Save as (with the same name, it replaces the file):' : 'Save in comics as:', (own || suggestedName()) + tag + ext);
     if (!name) return;
     if (!name.toLowerCase().endsWith(ext)) name += ext;
     const label = button.textContent, done = () => { button.textContent = 'Saved'; setTimeout(() => { button.textContent = label; }, 1200); };
@@ -2023,7 +2036,7 @@ caption {
       const blob = await make(name.slice(0, -ext.length));
       const to = dir && await dir.getFileHandle(name, { create: true });
       if (to) await writeTo(to, blob);
-      else if (ext === '.png' && touch && await shared(new File([blob], name, { type: 'image/png' }))) {}
+      else if (!page && touch && await shared(new File([blob], name, { type: blob.type }))) {}
       else { const a = el('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
       if (page) setWork(id, name, to || undefined);
       done();
@@ -2040,6 +2053,79 @@ caption {
       return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('the image is empty')), 'image/png'));
     } finally { URL.revokeObjectURL(url); }
   }, $('png'));
+  // ---- Video: every frame is drawn at its own time, so nothing is skipped however long it takes ----
+  // The control panel of emojicomics.net uses these functions too (studio/film.mjs there is made from them), so they use nothing from outside but fitToScreen, followTails and tailOf.
+  // html: a saved comic. tall: 1080 × 1920 with the comic in the middle 1080 × 1350, which is what feeds show and the buttons of the apps leave free; or as drawn
+  async function filmOf(html, { tall, secs = 12, tick }) {
+    if (!self.VideoEncoder) throw new Error('this browser can\'t make videos. Use a newer one');
+    const fps = 30, rate = 7e6, frame = document.createElement('iframe'), plain = html.replace(/<scr[i]pt>[\s\S]*?<\/scr[i]pt>/g, '').replace(/@media \(prefers-reduced-motion[^\n]*/g, ''), fit = /\}\)\((\{"w":[^\n]*\})\);/.exec(html);
+    frame.sandbox = 'allow-same-origin'; frame.style.cssText = 'position:fixed;left:0;top:0;width:1080px;height:1350px;max-width:none;max-height:none;border:0;opacity:0;pointer-events:none;z-index:-1'; frame.tabIndex = -1; frame.srcdoc = plain;
+    let coder, fail = null;
+    try {
+      await new Promise(ok => { frame.onload = ok; document.body.append(frame); });
+      const win = frame.contentWindow, doc = win.document, svg = doc.querySelector('svg'), back = doc.querySelector('svg > rect').getAttribute('fill');
+      if (tall && fit) fitToScreen(JSON.parse(fit[1]), win);
+      const [, , w, h] = svg.getAttribute('viewBox').split(' ').map(Number), even = v => 2 * Math.round(v / 2);
+      const [W, H, roomH] = tall ? [1080, 1920, 1350] : w > h ? [1920, even(1920 * h / w), 0] : [even(1920 * w / h), 1920, 0], k = Math.min(W / w, (roomH || H) / h), dw = tall ? w * k : W, dh = tall ? h * k : H;
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d', { alpha: false });
+      // a copy to draw from, with the place of everything that moves written in it
+      const moves = [...svg.querySelectorAll('[style*="animation"]')], tails = [...svg.querySelectorAll('[data-tail]')]; moves.forEach((g, i) => g.setAttribute('data-mv', i)); tails.forEach((g, i) => g.setAttribute('data-tl', i));
+      const copy = svg.cloneNode(true), twin = moves.map((g, i) => copy.querySelector(`[data-mv="${i}"]`)), tailTwin = tails.map((g, i) => copy.querySelector(`[data-tl="${i}"]`));
+      copy.removeAttribute('style'); copy.setAttribute('width', dw); copy.setAttribute('height', dh); copy.setAttribute('preserveAspectRatio', 'none'); copy.querySelectorAll('style').forEach(e => e.remove());
+      const words = new XMLSerializer(), draw = async () => {
+        const img = new Image(), url = URL.createObjectURL(new Blob([words.serializeToString(copy)], { type: 'image/svg+xml' }));
+        try { img.src = url; await img.decode(); ctx.fillStyle = back; ctx.fillRect(0, 0, W, H); ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh); } finally { URL.revokeObjectURL(url); }
+      };
+      twin.forEach(g => { g.style.animation = 'none'; }); await draw();
+      const cover = new Uint8Array(await (await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.95))).arrayBuffer());   // everything in its place, as in a PNG
+      const acts = doc.getAnimations(), follow = followTails(svg, tailOf, true), parts = []; let conf = null;
+      acts.forEach(a => a.pause());
+      coder = new VideoEncoder({ output: (c, m) => { if (m && m.decoderConfig && m.decoderConfig.description) conf = m.decoderConfig; const b = new Uint8Array(c.byteLength); c.copyTo(b); parts.push({ b, key: c.type === 'key', t: c.timestamp }); }, error: e => { fail = e; } });
+      const set = { codec: 'avc1.640028', width: W, height: H, bitrate: rate, framerate: fps, avc: { format: 'avc' } };
+      if (!(await VideoEncoder.isConfigSupported(set)).supported) throw new Error('this browser can\'t make MP4 videos. Use another one');
+      coder.configure(set);
+      const all = Math.round(secs * fps);
+      for (let n = 0; n < all; n++) {
+        for (const a of acts) a.currentTime = n * 1000 / fps;
+        moves.forEach((g, i) => { twin[i].style.transform = win.getComputedStyle(g).transform; });
+        follow(); tails.forEach((g, i) => { tailTwin[i].innerHTML = g.innerHTML; });
+        await draw();
+        const f = new VideoFrame(cv, { timestamp: Math.round(n * 1e6 / fps), duration: Math.round(1e6 / fps) });
+        coder.encode(f, { keyFrame: n % 60 === 0 }); f.close();
+        if (fail) throw fail;
+        while (coder.encodeQueueSize > 8) await new Promise(ok => setTimeout(ok, 4));
+        if (tick) tick((n + 1) / all);
+      }
+      await coder.flush(); if (fail) throw fail;
+      if (!conf || parts.length !== all || parts.some((q, i) => i && q.t <= parts[i - 1].t)) throw new Error('the browser did not make the whole video');
+      return { mp4: mp4Of(parts, conf, W, H, fps), cover, size: [W, H] };
+    } finally { frame.remove(); if (coder && coder.state !== 'closed') coder.close(); }
+  }
+  // the frames as an MP4 file, with its index first
+  function mp4Of(parts, conf, W, H, fps) {
+    const text = t => [...t].map(c => c.charCodeAt(0)), n2 = v => [v >> 8 & 255, v & 255], n4 = v => [v >>> 24, v >> 16 & 255, v >> 8 & 255, v & 255], zero = n => Array(n).fill(0);
+    const box = (name, ...kids) => { const b = kids.flat(); return [...n4(b.length + 8), ...text(name), ...b]; }, full = (name, flags, ...kids) => box(name, n4(flags), ...kids);
+    const unit = 512, scale = fps * unit, long = parts.length * unit, grid = [...n4(65536), ...zero(12), ...n4(65536), ...zero(12), ...n4(0x40000000)], avcC = [...new Uint8Array(conf.description.buffer ? conf.description.buffer.slice(conf.description.byteOffset, conf.description.byteOffset + conf.description.byteLength) : conf.description)];
+    const c = conf.colorSpace || {}, colr = [{ bt709: 1, smpte170m: 6 }[c.primaries] || 1, { bt709: 1, smpte170m: 6, 'iec61966-2-1': 13 }[c.transfer] || 1, { bt709: 1, smpte170m: 6 }[c.matrix] || 1], keys = parts.flatMap((p, i) => p.key ? [i + 1] : []);
+    const avc1 = box('avc1', zero(6), n2(1), zero(16), n2(W), n2(H), n4(0x480000), n4(0x480000), zero(4), n2(1), zero(32), n2(24), n2(65535), box('avcC', avcC), box('colr', text('nclx'), colr.flatMap(n2), [c.fullRange ? 128 : 0]), box('pasp', n4(1), n4(1)));
+    const moov = at => box('moov', full('mvhd', 0, zero(8), n4(scale), n4(long), n4(65536), n2(256), zero(10), grid, zero(24), n4(2)), box('trak',
+      full('tkhd', 3, zero(8), n4(1), zero(4), n4(long), zero(8), zero(8), grid, n4(W * 65536), n4(H * 65536)), box('mdia',
+        full('mdhd', 0, zero(8), n4(scale), n4(long), n2(0x55c4), zero(2)), full('hdlr', 0, zero(4), text('vide'), zero(12), text('Video'), zero(1)), box('minf', full('vmhd', 1, zero(8)), box('dinf', full('dref', 0, n4(1), full('url ', 1))), box('stbl',
+          full('stsd', 0, n4(1), avc1), full('stts', 0, n4(1), n4(parts.length), n4(unit)), full('stss', 0, n4(keys.length), keys.flatMap(n4)), full('stsc', 0, n4(1), n4(1), n4(parts.length), n4(1)), full('stsz', 0, zero(4), n4(parts.length), parts.flatMap(p => n4(p.b.length))), full('stco', 0, n4(1), n4(at)))))));
+    const type = box('ftyp', text('isom'), n4(512), text('isomiso2avc1mp41')), head = [...type, ...moov(type.length + moov(0).length + 8)], size = parts.reduce((a, p) => a + p.b.length, 0), out = new Uint8Array(head.length + 8 + size);
+    out.set(head); out.set([...n4(size + 8), ...text('mdat')], head.length); let at = head.length + 8; for (const p of parts) { out.set(p.b, at); at += p.b.length; }
+    return out;
+  }
+  $('mp4').onclick = () => { $('filmShape').options[1].textContent = `As drawn · ${doc.w > doc.h ? `1920 × ${2 * Math.round(960 * doc.h / doc.w)}` : `${2 * Math.round(960 * doc.w / doc.h)} × 1920`}`; $('film').classList.add('open'); };
+  $('filmClose').onclick = () => $('film').classList.remove('open');
+  $('film').onclick = e => { if (e.target === $('film')) $('film').classList.remove('open'); };
+  $('filmGo').onclick = async () => {
+    const b = $('filmGo'), secs = +$('filmSecs').value, tall = $('filmShape').value === 'tall';
+    if (!(secs >= 3 && secs <= 90)) return alert('Choose from 3 to 90 seconds.');
+    b.disabled = true;
+    try { await saveAs('.mp4', async t => new Blob([(await filmOf(htmlText(t), { tall, secs, tick: q => { b.textContent = `Making it… ${Math.floor(100 * q)}%`; } })).mp4], { type: 'video/mp4' }), b, tall ? '-vertical' : ''); }
+    finally { b.disabled = false; if (b.textContent !== 'Saved') b.textContent = 'Save'; }
+  };
   $('copy').onclick = () => navigator.clipboard.writeText(htmlText('Emojicomics')).then(() => { $('copy').textContent = 'Copied'; setTimeout(() => { $('copy').textContent = 'Copy'; }, 1200); }, () => alert('Could not copy.'));
   // only the words and emoji may hold markup characters; everything else in a file is a number, a color or a name
   const clean = (v, key) => typeof v === 'string' ? (key === 't' || key === 'e' || key === 'cr' ? v : v.replace(/[<>"'&]/g, '')) : Array.isArray(v) ? v.map(x => clean(x, key === 't' ? '' : key)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x, k)])) : v;
