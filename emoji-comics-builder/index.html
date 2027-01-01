@@ -101,6 +101,7 @@
 
   /* centre: title, page, tools under it, files */
   #titlePanel { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.5rem; padding: 0.375rem 0.5rem; }
+  #titleBox { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; } #titleBox span { font-size: 0.875rem; } #titleBox a { color: inherit; }
   #titlePanel h1 { margin: 0; font-size: 1.375rem; letter-spacing: 0.02em; }
   #stagePanel { flex: 1; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
   #pageTools > * { font-size: 0.8125rem; padding: 0.25rem 0.3125rem; }
@@ -196,7 +197,7 @@
     <section class="panel" id="toolsPanel"></section>
   </div>
   <div class="col">
-    <section class="panel" id="titlePanel"><h1>Emoji Comics Builder</h1>
+    <section class="panel" id="titlePanel"><div id="titleBox"><h1>Emoji Comics Builder</h1> <span>by <a href="https://leonardoflores.net/posts/blog/news/new-creative-project-emoji-comics.html" target="_blank" rel="noopener">Leonardo Flores</a></span></div>
       <span class="bar" id="fileBox">
         <button id="newComic" title="Start a new, empty comic">New</button>
         <button id="save" title="Save the comic as an HTML file">Save</button>
