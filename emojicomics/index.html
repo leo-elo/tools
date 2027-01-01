@@ -243,7 +243,7 @@
   <div class="box">
     <button class="modalX" id="codesClose" aria-label="Close">×</button>
     <h2>Shortcodes</h2>
-    <p><b>[f]</b>float<b>[/f]</b><br><b>[b]</b>bold<b>[/b]</b><br><b>[i]</b>italic<b>[/i]</b><br><b>[u]</b>underline<b>[/u]</b><br><b>[s]</b>strikethrough<b>[/s]</b></p>
+    <p><b>[f]</b>float<b>[/f]</b><br><b>[sh]</b>shake<b>[/sh]</b><br><b>[b]</b>bold<b>[/b]</b><br><b>[i]</b>italic<b>[/i]</b><br><b>[u]</b>underline<b>[/u]</b><br><b>[s]</b>strikethrough<b>[/s]</b></p>
   </div>
 </div>
 <div id="modal" class="modal">
@@ -254,7 +254,7 @@
     <p><b>Panels:</b> pick a layout, or split and remove panels. Drag a gutter to resize the panels beside it, or drag the dots near its ends to slant it. Click a gutter to change its width or delete the border there, which joins the panels. Panels are numbered from the top left to the bottom right.</p>
     <p><b>Emoji:</b> click one to add it to the selected panel, or drag it to any panel or into a text box.</p>
     <p><b>Animation:</b> select an emoji and give it a motion, a journey, or both. On a journey, its panel is a window: the emoji comes from behind the border, and goes behind it. 🎬 plays or stops the animations while you work; saved comics always play them, and a PNG shows everything in its place.</p>
-    <p><b>Shortcodes:</b> in any text, <b>[f]</b>words<b>[/f]</b> makes the letters float away and come back. [b]…[/b] is bold, [i]…[/i] italic, [u]…[/u] underline and [s]…[/s] strikethrough. They can go one inside another.</p>
+    <p><b>Shortcodes:</b> in any text, <b>[f]</b>words<b>[/f]</b> makes the letters float away and come back, and <b>[sh]</b>words<b>[/sh]</b> makes them shake. [b]…[/b] is bold, [i]…[/i] italic, [u]…[/u] underline and [s]…[/s] strikethrough. They can go one inside another.</p>
     <p><b>On the page:</b> drag things to move them, also from one panel to another. The square handle resizes, the round one turns, the side one changes a balloon's width, and the yellow one aims its tail. New balloons and captions wrap and grow in the free space around them; one resized by hand keeps the size you give it, until you turn on Fit to space again. The grid of a panel holds what you drag to its points while Snap is on. Double-click a balloon to write in it.</p>
     <p><b>Keys:</b> arrows move the selection, Delete removes it, ⌘D duplicates it, ⌘Z undoes.</p>
     <p><i>Emojicomics</i> © 2026 by <a href="https://leonardoflores.net" target="_blank" rel="noopener">Leonardo Flores</a> is licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="license noopener">CC BY-NC-SA 4.0</a></p>
@@ -286,7 +286,7 @@
   // - a new setting: add it to ABSENT with the value that keeps the old look (not the value new things start with)
   // - a setting renamed, removed or meaning something else: raise FORMAT by 1 and add UPGRADES[old number], which changes a comic from that format to the next
   // Never edit or remove an UPGRADES step or an ABSENT value once comics have been saved.
-  const FORMAT = 7;
+  const FORMAT = 8;
   // the copyright notice comics start with: Leo's, or the last one written with Customize in this browser, with the year brought up to date
   const NOTICE = 'emojicomics-copyright', NAMELESS = /^\s*(©\s*(20\d\d)?)?\s*$/;
   function notice() {
@@ -305,7 +305,8 @@
     5: d => { if (d.cr && NAMELESS.test(d.cr)) d.cr = notice(); },   // notices with only a year get the name
     6: d => {   // [f]…[/f] and the like became shortcodes: in older comics they were only words, and stay so (an invisible character after the bracket)
       for (const p of panelsOf(d)) for (const it of p.items) if (it.t && /\[\/[bisuf]\]/i.test(it.t)) it.t = it.t.replace(/\[(?=\/?[bisuf]\])/gi, '[\u2060');
-    }
+    },
+    7: d => { for (const p of panelsOf(d)) for (const it of p.items) if (it.t && /\[\/sh\]/i.test(it.t)) it.t = it.t.replace(/\[(?=\/?sh\])/gi, '[\u2060'); }   // the same for [sh]
   };
   // (a split's own gutter widths, g, are optional: without them its gutters have the page's width)
   const ABSENT = { page: { spare: [], flow: false, ob: 0, oc: '#000000', cr: '' }, panel: { off: '', grid: false, snap: true, gn: 8 }, emoji: { mo: '', ms: 100, ma: 100, tr: '', td: 0, ts: 4, wait: 0 },
@@ -687,10 +688,10 @@
   const setFont = it => mctx.font = `${it.i ? 'italic ' : ''}${it.b ? 'bold ' : ''}${it.s}px ${fontOf(it)}`;
   const fontAttr = it => `font-family="${fontOf(it)}" font-size="${it.s}"${it.b ? ' font-weight="bold"' : ''}${it.i ? ' font-style="italic"' : ''} text-anchor="middle" style="white-space:pre"`;
   const cased = (it, t) => it.cs === 'upper' ? t.toUpperCase() : it.cs === 'lower' ? t.toLowerCase() : t;
-  // Shortcodes in a text: [b]bold[/b] [i]italic[/i] [u]underline[/u] [s]strikethrough[/s] [f]float[/f], one inside another too; one without its other half is only words.
-  // The text as its characters: { g, n: its number, and b, i, u, s or f when it is inside that code }
+  // Shortcodes in a text: [b]bold[/b] [i]italic[/i] [u]underline[/u] [s]strikethrough[/s] [f]float[/f] [sh]shake[/sh], one inside another too; one without its other half is only words.
+  // The text as its characters: { g, n: its number, and b, i, u, s, f or sh when it is inside that code }
   function chars(it) {
-    const t = it.t || '', tags = [...t.matchAll(/\[(\/?)([bisuf])\]/gi)].map(m => ({ at: m.index, end: m.index + m[0].length, k: m[2].toLowerCase(), shut: !!m[1] })), open = [], out = [], on = {};
+    const t = it.t || '', tags = [...t.matchAll(/\[(\/?)(sh|[bisuf])\]/gi)].map(m => ({ at: m.index, end: m.index + m[0].length, k: m[2].toLowerCase(), shut: !!m[1] })), open = [], out = [], on = {};
     for (const a of tags) {
       if (!a.shut) { open.push(a); continue; }
       const i = open.findLastIndex(o => o.k === a.k);
@@ -723,6 +724,8 @@
     return `--x:${r1(d * Math.cos(a))}px;--y:${r1(d * Math.sin(a))}px;--r:${r1((q(0.8) - 0.5) * 120)}deg;animation:txFloat 5s infinite`;
   };
   const deco = it => it.u || it.st ? ` text-decoration="${[it.u && 'underline', it.st && 'line-through'].filter(Boolean).join(' ')}"` : '';
+  // [sh]: shakes for a second, still for a second; everything inside moves together
+  const shaken = (it, svg) => playing && it.id !== moving ? `<g style="--m:${r1(it.s * 0.12)}px;animation:txShake 2s linear infinite">${svg}</g>` : svg;
   function wrap(it) {
     const W = t => widthOf(it, t) + (it.sp && t.length ? it.sp * (t.length - 1) : 0), out = [];
     for (const para of cutAt(chars(it), g => g === '\n')) {
@@ -760,15 +763,15 @@
     const { lines, tw: own, widths } = wrap(it), lh = it.s * it.lh, tw = Math.max(own, it.bw), th = Math.max(lh * lines.length, it.bh), [f, px, py] = pads(it);
     return { lines, widths, lh, tw, th, rx: tw / 2 * f + px, ry: th / 2 * f + py };
   }
-  // a line of text around x, y; with floating letters, each of them and what is between them has its own place
+  // a line of text around x, y; with floating letters or shaking words, each of them and what is between them has its own place
   function drawLine(it, cs, x, w, y) {
     const words = q => esc(said(q));
-    if (!cs.some(c => c.f)) return `<text x="${r1(x + it.sp / 2)}" y="${r1(y + it.s * 0.35)}"${deco(it)}>${runs(cs, ['b', 'i', 'u', 's']).map(q => q[0].b || q[0].i || q[0].u || q[0].s ? `<tspan${heavy(q[0])}${deco({ u: q[0].u, st: q[0].s })}>${words(q)}</tspan>` : words(q)).join('')}</text>`;
+    if (!cs.some(c => c.f || c.sh)) return `<text x="${r1(x + it.sp / 2)}" y="${r1(y + it.s * 0.35)}"${deco(it)}>${runs(cs, ['b', 'i', 'u', 's']).map(q => q[0].b || q[0].i || q[0].u || q[0].s ? `<tspan${heavy(q[0])}${deco({ u: q[0].u, st: q[0].s })}>${words(q)}</tspan>` : words(q)).join('')}</text>`;
     let left = x - w / 2;
-    return runs(cs, ['b', 'i', 'u', 's', 'f'], true).map(q => {
+    return runs(cs, ['sh']).map(part => { const svg = runs(part, ['b', 'i', 'u', 's', 'f'], true).map(q => {
       const c = q[0], adv = widthOf(it, q) + it.sp * q.length, mid = left + adv / 2, d = heavy(c) + deco({ u: it.u || c.u, st: it.st || c.s }); left += adv;
       return c.f && c.g.trim() ? `<g transform="translate(${r1(mid)} ${r1(y)})"><text${playing && it.id !== moving ? ` style="${drift(it, c.n)}"` : ''} y="${r1(it.s * 0.35)}"${d}>${words(q)}</text></g>` : `<text x="${r1(mid)}" y="${r1(y + it.s * 0.35)}"${d}>${words(q)}</text>`;
-    }).join('');
+    }).join(''); return part[0].sh ? shaken(it, svg) : svg; }).join('');
   }
   function drawText(it) {   // speech, thought, caption
     const { lines, widths, lh, tw, rx, ry } = textBox(it), top = -lh * lines.length / 2, side = { left: 1, right: -1 }[it.align] || 0;
@@ -818,7 +821,8 @@
     const H = bot - top, my = (top + bot) / 2;   // centred on what is drawn
     const all = (dx, dy, list = letters) => list.map(([g, x, y, rot, k]) => {
       const spot = `translate(${r1(x + dx)} ${r1(y - my + dy)})`, turn = `rotate(${r1(rot)}) scale(${r4(k)})`, t = `" y="${r1(s * 0.35)}"${heavy(g)}${deco({ u: it.u || g.u, st: it.st || g.s })}>${esc(g.g)}</text>`;
-      return g.f && playing && it.id !== moving ? `<g transform="${spot}"><g style="${drift(it, g.n)}"><text transform="${turn}${t}</g></g>` : `<text transform="${spot} ${turn}${t}`;
+      const svg = g.f && playing && it.id !== moving ? `<g transform="${spot}"><g style="${drift(it, g.n)}"><text transform="${turn}${t}</g></g>` : `<text transform="${spot} ${turn}${t}`;
+      return g.sh ? shaken(it, svg) : svg;
     }).join('');
     const F = fontAttr(it), id = 'g' + it.id, plain = letters.filter(l => !isEmoji(l[0].g));
     let svg = `<linearGradient id="${id}" x2="0" y2="1"><stop offset="0.2" stop-color="${it.c1}"/><stop offset="0.85" stop-color="${it.c2}"/></linearGradient>`;
@@ -852,7 +856,8 @@
   @keyframes emPass { from { transform: translate(var(--ax), var(--ay)); } to { transform: translate(var(--bx), var(--by)); } }
   @keyframes emEnter { from { transform: translate(var(--ax), var(--ay)); } to { transform: translate(0, 0); } }
   @keyframes emPeek { 0%, 12%, 100% { transform: translate(var(--ax), var(--ay)); } 35%, 75% { transform: translate(0, 0); } }
-  @keyframes txFloat { 0%, 80%, 100% { transform: rotate(0deg) translate(0, 0); animation-timing-function: ease-in-out; } 40% { transform: rotate(var(--r)) translate(var(--x), var(--y)); animation-timing-function: ease-in-out; } }`;
+  @keyframes txFloat { 0%, 80%, 100% { transform: rotate(0deg) translate(0, 0); animation-timing-function: ease-in-out; } 40% { transform: rotate(var(--r)) translate(var(--x), var(--y)); animation-timing-function: ease-in-out; } }
+  @keyframes txShake { 0%, 50%, 100% { transform: translate(0, 0); } 4.2% { transform: translate(calc(var(--m) * -0.70), calc(var(--m) * -0.52)); } 8.3% { transform: translate(calc(var(--m) * 0.84), calc(var(--m) * -0.66)); } 12.5% { transform: translate(calc(var(--m) * -0.96), calc(var(--m) * 0.46)); } 16.7% { transform: translate(calc(var(--m) * 0.69), calc(var(--m) * 0.62)); } 20.8% { transform: translate(calc(var(--m) * -0.82), calc(var(--m) * 0.68)); } 25.0% { transform: translate(calc(var(--m) * 0.66), calc(var(--m) * -0.82)); } 29.2% { transform: translate(calc(var(--m) * -0.81), calc(var(--m) * -0.70)); } 33.3% { transform: translate(calc(var(--m) * 0.63), calc(var(--m) * -0.48)); } 37.5% { transform: translate(calc(var(--m) * -0.61), calc(var(--m) * 0.58)); } 41.7% { transform: translate(calc(var(--m) * 0.89), calc(var(--m) * 0.73)); } 45.8% { transform: translate(calc(var(--m) * -0.97), calc(var(--m) * 0.74)); } }`;
   const MOTIONS = {   // [name, seconds for one time at 100% speed, how it eases, its amount]
     emBounce: ['Bounce', 0.7, 'linear', (s, a) => r1(-0.5 * s * a) + 'px'], emVibrate: ['Vibrate', 0.25, 'linear', (s, a) => r1(0.05 * s * a) + 'px'], emSway: ['Sway', 1.6, 'ease-in-out', (s, a) => r1(15 * a) + 'deg'],
     emPulse: ['Pulse', 1, 'ease-in-out', (s, a) => r4(1 + 0.25 * a)], emFloat: ['Float', 3, 'ease-in-out', (s, a) => r1(0.12 * s * a) + 'px'], emSpin: ['Spin', 2, 'linear', () => 0]
@@ -1347,7 +1352,7 @@ caption {
       f.l.p.items[f.l.p.items.indexOf(f.it)] = { k: s.value, ...defaults(s.value, f.l), ...keep };
       sel = { p: f.l.p.id, i: id }; edit();
     };
-    a.value = first.t; a.rows = 1; a.spellcheck = false; a.placeholder = 'write here'; a.title = 'Shortcodes: [f]float[/f] [b]bold[/b] [i]italic[/i] [u]underline[/u] [s]strikethrough[/s]';
+    a.value = first.t; a.rows = 1; a.spellcheck = false; a.placeholder = 'write here'; a.title = 'Shortcodes: [f]float[/f] [sh]shake[/sh] [b]bold[/b] [i]italic[/i] [u]underline[/u] [s]strikethrough[/s]';
     a.onfocus = () => { const f = find(id); if (f && sel.i !== id) { sel = { p: f.l.p.id, i: id }; render(); } };
     a.oninput = () => { const f = find(id); if (f) { f.it.t = a.value; grow(a); edit(); } };
     const o = document.createElement('button'); o.textContent = 'Aa'; o.title = 'Format this text'; o.setAttribute('aria-expanded', id === fmt); o.className = id === fmt ? 'on' : '';
@@ -1820,7 +1825,7 @@ caption {
   const svgText = (size, parts) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${doc.w} ${doc.h}"${size || ''}>${comic(false, parts)}</svg>`;
   function htmlText(title) {
     relay(); playing = true; const drawn = svgText('', doc.flow); playing = false;
-    const moves = LAY.leaves.some(l => l.p.items.some(animated)) || drawn.includes('animation:txFloat'), enters = drawn.includes('data-tr="emEnter"');
+    const moves = LAY.leaves.some(l => l.p.items.some(animated)) || drawn.includes('animation:tx'), enters = drawn.includes('data-tr="emEnter"');
     const json = JSON.stringify({ ...doc, wk: undefined }).replace(/--/g, '-\\u002d'), sizes = LAY.leaves.map(l => Math.min(36, ...l.p.items.filter(it => isBalloon(it) && it.t).map(it => +it.s)));
     const fit = doc.flow ? `<scr` + `ipt>\n(${fitToScreen})(${JSON.stringify({ w: +doc.w, h: +doc.h, m: +doc.margin, g: +doc.gutter, b: +doc.ob, s: sizes })});\n<\/script>\n` : '';
     return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title)}</title>\n<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  body { display: flow-root; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n${moves ? `  ${KEYFRAMES}\n  @media (prefers-reduced-motion: reduce) { svg g, svg text { animation: none !important; } }\n` : ''}</style>\n</head>\n<body>\n${drawn}\n<!-- Emojicomics settings (Load reads these back)\n${json}\n-->\n${fit}${enters ? `<scr` + `ipt>\n(${enterOnSight})();\n<\/script>\n` : ''}</body>\n</html>\n`;
