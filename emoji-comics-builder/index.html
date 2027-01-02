@@ -343,7 +343,7 @@
   // (a split's own gutter widths, g, are optional: without them its gutters have the page's width)
   const ABSENT = { page: { spare: [], flow: false, ob: 0, oc: '#000000', cr: '', li: '' }, panel: { off: '', grid: false, snap: true, gn: 8 }, emoji: { mo: '', ms: 100, ma: 100, tr: '', td: 0, ts: 4, wait: 0 },
     speech: { fo: 0, fit: false, bw: 0, bh: 0, align: 'center', u: false, st: false, cs: '', sp: 0, lh: 1.22 }, thought: { fo: 0, fit: false, bw: 0, bh: 0, align: 'center', u: false, st: false, cs: '', sp: 0, lh: 1.22 },
-    caption: { fit: false, bw: 0, bh: 0, u: false, st: false, cs: '', sp: 0, lh: 1.22 }, lettering: { u: false, st: false, cs: '', lh: 1.05 }, controls: { di: false, rs: false } };
+    caption: { fit: false, bw: 0, bh: 0, u: false, st: false, cs: '', sp: 0, lh: 1.22 }, lettering: { u: false, st: false, cs: '', lh: 1.05 }, controls: { di: false, rs: false, rj: false } };
   // every panel of a comic, including those waiting for a layout with room
   const panelsOf = d => { const out = [], walk = n => n.k ? n.k.forEach(walk) : out.push(n.p); walk(d.tree); return out.concat((d.spare || []).map(o => o.p)); };
   function upgrade(d) {
@@ -1033,10 +1033,10 @@
     if (goes || held) { const j = goes ? journeyOf(it, l, it.tr, it.mo, wait) : { css: '' }; svg = `${j.css && `<style>${j.css}</style>`}<g${held ? ' data-j="1"' : ''}${goes ? ` data-tr="${it.tr}" style="${j.style}"` : ''}>${svg}</g>`; }
     return svg;
   }
-  // ---- Controls in the comic (k: 'controls'): menus with which readers change the motion (mo) and the journey (tr) of an emoji of its panel (fo: its id; 0: all of them); di: a 🎲 that changes both at random; rs: the motion is random when the comic loads ----
+  // ---- Controls in the comic (k: 'controls'): menus with which readers change the motion (mo) and the journey (tr) of an emoji of its panel (fo: its id; 0: all of them); di: a 🎲 that changes both at random; rs, rj: the motion, the journey is random when the comic loads (otherwise it's the emoji's own) ----
   const MENUS = [['mo', 'Motion', MOTIONS], ['tr', 'Journey', JOURNEYS]];
   function steeredBy(c, l) { const all = l.p.items.filter(o => o.k === 'emoji'), one = all.filter(o => o.id === c.fo); return one.length ? one : all; }
-  const steered = (it, l, k) => l.p.items.some(c => c.k === 'controls' && (c[k] || c.di || k === 'mo' && c.rs) && c.op > 0 && steeredBy(c, l).includes(it));
+  const steered = (it, l, k) => l.p.items.some(c => c.k === 'controls' && (c[k] || c.di || c[k === 'mo' ? 'rs' : 'rj']) && c.op > 0 && steeredBy(c, l).includes(it));
   function drawControls(it) {
     const f = find(it.id), all = f ? steeredBy(it, f.l) : [], s = it.s, pad = s * 0.6, h = s * 1.7, gap = s * 0.45, menus = MENUS.filter(([k]) => it[k]);
     setFont(it); const wide = t => mctx.measureText(t).width, names = m => ['None', ...Object.values(m).map(v => v[0])];
@@ -1058,7 +1058,7 @@
       if (mo) for (const k in MOTIONS) o.mo[k] = motionOf(it, k, 0);
       for (const k of tr ? Object.keys(JOURNEYS) : o.now.tr ? [o.now.tr] : []) for (const m of mo ? ['', 'emBounce', 'emFloat', 'emPulse'] : [o.now.mo]) { const j = journeyOf(it, l, k, m, 0, '_' + m); css += j.css && `  ${j.css}\n`; (o.tr[k] ||= {})[m] = j.style; }
     }
-    const starts = LAY.leaves.flatMap(l => l.p.items.filter(c => c.k === 'controls' && c.rs && c.op > 0).map(c => steeredBy(c, l).map(o => o.id)));
+    const starts = LAY.leaves.flatMap(l => l.p.items.filter(c => c.k === 'controls' && (c.rs || c.rj) && c.op > 0).map(c => ({ ids: steeredBy(c, l).map(o => o.id), ks: [c.rs && 'mo', c.rj && 'tr'].filter(Boolean) })));
     return { all, css, starts, menus: Object.fromEntries(MENUS.map(([k, name, m]) => [k, [name, [['', 'None'], ...Object.entries(m).map(([v, [n]]) => [v, n])]]])) };
   }
   // goes into saved comics: a real menu, see-through, over each one drawn, so that it works with a finger, the keyboard and screen readers
@@ -1102,7 +1102,7 @@
       }
       requestAnimationFrame(place);
     };
-    for (const ids of starts) { const mo = other('mo', ''); for (const id of ids) if (all[id]) { all[id].now.mo = mo; move(id); } }
+    for (const { ids, ks } of starts) for (const k of ks) { const v = other(k, ''); for (const id of ids) if (all[id]) { all[id].now[k] = v; move(id); } }
     chosen = true; show(); place();
   }
   // goes into saved comics: an emoji that comes in waits until its panel is on the screen
@@ -1400,7 +1400,7 @@ caption {
   function defaults(k, l) {
     const m = Math.min(l.fr.w, l.fr.h), s = (k !== 'lettering' && lookOf(k).s) || (k === 'emoji' ? 120 : 24);
     if (k === 'emoji') return { s, flip: false, mo: '', ms: 100, ma: 100, tr: '', td: 0, ts: 4, wait: 0 };
-    if (k === 'controls') { const t = look.text; return { s: t.s || 24, fo: 0, mo: true, tr: true, di: false, rs: true, font: t.font === undefined ? 'Comic Sans MS' : t.font, b: !!t.b, i: !!t.i, col: t.col || '#000000', fill: '#ffffff', line: '#000000', lw: 3 }; }
+    if (k === 'controls') { const t = look.text; return { s: t.s || 24, fo: 0, mo: true, tr: true, di: false, rs: true, rj: false, font: t.font === undefined ? 'Comic Sans MS' : t.font, b: !!t.b, i: !!t.i, col: t.col || '#000000', fill: '#ffffff', line: '#000000', lw: 3 }; }
     if (k === 'lettering') return { s: r1(m * 0.26), font: 'Impact', b: false, i: false, c1: '#ffee00', c2: '#ff5a00', line: '#000000', lw: 5, depth: 10, dcol: '#000000', arr: 'arch', bend: 30, sp: 2, u: false, st: false, cs: '', lh: 1.05, back: 'burst', bfill: '#e3001b', bline: '#000000' };
     const t = { s, fit: true, bw: 0, bh: 0, w: r1(Math.min(l.fr.w * 0.6, s * 14)), font: 'Comic Sans MS', b: true, i: false, u: false, st: false, cs: '', align: 'center', sp: 0, lh: 1.22, col: '#000000', fill: '#ffffff', line: '#000000', lw: 3 };
     if (k === 'caption') return { ...t, w: r1(l.fr.w * 0.7), fill: '#fff3b0', shape: 'box', align: 'left', ...lookOf(k) };
@@ -2028,7 +2028,18 @@ caption {
         s.value = all.some(o => o.id === cur().fo) ? cur().fo : 0;
       });
       row(g, 'Menus', menu('mo', 'tr', 'Motion'), menu('tr', 'mo', 'Journey'), menu('di', 'mo', '🎲', 'A button that changes the motion and the journey at random'));
-      row(g, 'At the start', toggle('Random motion', 'In the saved comic, the motion is a random one each time it loads', ...val('rs')));
+      for (const [k, name, m] of MENUS) {   // what the emoji do when the comic loads: their own motion and journey, set from here too, or random ones
+        const r = k === 'mo' ? 'rs' : 'rj', s = el('select', { title: `The ${name.toLowerCase()} when the comic loads, until the reader changes it. Random: another one each time it loads` }), mixed = new Option('Each its own', 'each');
+        const mine = () => { const f = find(cur().id); return f ? steeredBy(cur(), f.l) : []; };
+        s.append(new Option('🎲 Random', 'random'), new Option('None', ''), ...Object.entries(m).map(([v, [n]]) => new Option(n, v)));
+        s.onchange = () => { const v = s.value; cur()[r] = v === 'random'; if (v !== 'random' && v !== 'each') for (const o of mine()) o[k] = v; since = null; edit(); };
+        row(g, 'Start ' + name.toLowerCase(), s);
+        ctl.push(() => {
+          const now = [...new Set(mine().map(o => Object.hasOwn(m, o[k]) ? o[k] : ''))];
+          if (now.length > 1) s.append(mixed); else mixed.remove();
+          s.value = cur()[r] ? 'random' : now.length > 1 ? 'each' : now[0] || '';
+        });
+      }
     }
     let size;
     if (isBalloon(it)) {
@@ -2206,8 +2217,8 @@ caption {
     const panels = [...svg.matchAll(/data-p="(\d+)"/g)].map(q => all.get(+q[1])).filter(Boolean).map(p => {
       // from top to bottom, and from left to right
       const items = p.items.filter(i => at.has(i.id)).map(i => ({ i, x: at.get(i.id)[0], y: at.get(i.id)[1] })).sort((a, b) => a.y + a.x * 0.1 - b.y - b.x * 0.1), faces = items.filter(o => o.i.k === 'emoji'), name = e => names.get(e) || e;
-      const chance = i => p.items.some(c => c.k === 'controls' && c.rs && c.op > 0 && (c.fo === i.id || !faces.some(o => o.i.id === c.fo)));   // its motion is random
-      const cast = faces.map(({ i }) => [name(i.e), ...(chance(i) ? ['moving at random'] : []), ...[chance(i) ? '' : i.mo, i.tr].filter(k => moves[k]).map(k => moves[k])].join(', '));
+      const chance = (i, k) => p.items.some(c => c.k === 'controls' && c[k] && c.op > 0 && (c.fo === i.id || !faces.some(o => o.i.id === c.fo)));   // its motion (rs) or its journey (rj) is random
+      const cast = faces.map(({ i }) => [name(i.e), ...(chance(i, 'rs') || chance(i, 'rj') ? ['moving at random'] : []), ...[chance(i, 'rs') ? '' : i.mo, chance(i, 'rj') ? '' : i.tr].filter(k => moves[k]).map(k => moves[k])].join(', '));
       const lines = items.filter(o => o.i.k !== 'emoji' && (o.i.t || '').trim()).map(({ i, x, y }) => {
         const has = k => new RegExp(`\\[${k}\\][\\s\\S]*\\[/${k}\\]`, 'i').test(i.t), words = i.t.replace(/\[\/?(sh|[bisuf])\]/gi, '').replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
         const how = [has('f') && 'floating', has('sh') && 'shaking'].filter(Boolean).join(' and '), said = i.k === 'speech' || i.k === 'thought'; let who = null;
