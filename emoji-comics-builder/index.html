@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Emoji Comics Builder</title>
+<meta name="description" content="A tool to create emoji comics, by Leonardo Flores.">
+<meta name="author" content="Leonardo Flores">
+<meta name="keywords" content="comics, webcomics, digital literature, electronic literature, creative coding">
 <style>
   /* every size is in rem, and 1rem follows the window, so the whole tool grows and shrinks in proportion (16px on a 1440 × 800 window) */
   html { font-size: clamp(10px, min(1.111vw, 2vh), 48px); }
@@ -79,7 +82,12 @@
   .row input[type=color] { width: 3em; height: 1.75rem; padding: 0 0.125rem; }
   .tbtn { font-size: 0.875rem; padding: 0.1875rem 0.4375rem; border: 0.125rem solid #fff; cursor: pointer; user-select: none; white-space: nowrap; }
   .row > .tbtn:first-child { width: auto; }
-  .tbtn input { display: none; }
+  .tbtn { position: relative; }
+  .tbtn input[type=checkbox] { position: absolute; opacity: 0; width: 1px; height: 1px; min-width: 0; margin: 0; padding: 0; border: 0; pointer-events: none; }   /* out of sight, but the keyboard reaches it */
+  #grid button:focus-visible, #grid a:focus-visible, #grid summary:focus-visible, #grid [tabindex]:focus-visible, .pageArrow:focus-visible, .tbtn:has(:focus-visible) { outline: 0.1875rem solid #fde801; outline-offset: -0.0625rem; }
+  .modal .box:focus { outline: 0; }
+  .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { #grid { transition: none !important; } }
   .tbtn:has(input:checked) { background: #fff; color: #000; }
   .hint { font-size: 0.8125rem; line-height: 1.4; color: #999; }
   .menu summary { list-style: none; background: #fff; color: #000; font-size: 0.9375rem; padding: 0.3125rem 0.5rem; cursor: pointer; display: flex; justify-content: space-between; user-select: none; }
@@ -192,13 +200,13 @@
 </style>
 </head>
 <body>
-<div id="grid">
+<main id="grid">
   <div class="col">
-    <section class="panel" id="toolsPanel"></section>
+    <section class="panel" id="toolsPanel" aria-label="Tools"></section>
   </div>
   <div class="col">
-    <section class="panel" id="titlePanel"><div id="titleBox"><h1>Emoji Comics Builder</h1> <span>by <a href="https://leonardoflores.net/posts/blog/news/new-creative-project-emoji-comics.html" target="_blank" rel="noopener">Leonardo Flores</a></span></div>
-      <span class="bar" id="fileBox">
+    <section class="panel" id="titlePanel" aria-label="Title and files"><div id="titleBox"><h1>Emoji Comics Builder</h1> <span>by <a href="https://leonardoflores.net/posts/blog/news/new-creative-project-emoji-comics.html" target="_blank" rel="noopener">Leonardo Flores</a></span></div>
+      <span class="bar" id="fileBox" role="group" aria-label="Files">
         <button id="newComic" title="Start a new, empty comic">New</button>
         <button id="save" title="Save the comic as an HTML file">Save</button>
         <button id="load" title="Open a comic saved from Emoji Comics Builder">Load</button>
@@ -208,26 +216,26 @@
         <button id="fullscreenAll" title="Fullscreen (whole tool)" aria-label="Fullscreen (whole tool)">⛶</button><button id="about" title="About">?</button>
         <input type="file" id="file" accept=".html,.htm" hidden>
       </span></section>
-    <section class="panel" id="stagePanel">
-      <div id="stage"><svg id="page" xmlns="http://www.w3.org/2000/svg"></svg></div>
-      <div class="bar" id="pageTools">
+    <section class="panel" id="stagePanel" aria-label="Comic">
+      <div id="stage"><svg id="page" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="application" aria-label="The comic" aria-describedby="pageKeys"></svg><p class="unseen" id="pageKeys">Enter and Shift+Enter go through the panels and what is in them. The arrow keys move what is selected, and with Alt, the tail of a balloon. Delete removes it. Escape selects its panel.</p></div>
+      <div class="bar" id="pageTools" role="group" aria-label="Add and view">
         <button data-add="speech" title="Add a speech balloon to the selected panel">💬 Speech</button>
         <button data-add="thought" title="Add a thought balloon to the selected panel">💭 Thought</button>
         <button data-add="caption" title="Add a caption to the selected panel">▭ Caption</button>
         <button data-add="lettering" title="Add lettering to the selected panel">💥 Lettering</button>
         <button id="undo" title="Undo (⌘Z)" aria-label="Undo">↩︎</button><button id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↪︎</button>
-        <label class="tbtn" title="Show or hide the panel numbers (they are only for working: saved comics don't have them)"><input type="checkbox" id="showNums" checked>🔢</label>
-        <label class="tbtn" title="Show or hide a grid on the selected panel (it is only for working: saved comics don't show it)"><input type="checkbox" id="panelGrid">▦</label>
-        <label class="tbtn" title="Play the animations here, from the start (saved comics always play them)"><input type="checkbox" id="motion" checked>🎬</label>
+        <label class="tbtn" title="Show or hide the panel numbers (they are only for working: saved comics don't have them)"><input type="checkbox" id="showNums" aria-label="Panel numbers" checked>🔢</label>
+        <label class="tbtn" title="Show or hide a grid on the selected panel (it is only for working: saved comics don't show it)"><input type="checkbox" id="panelGrid" aria-label="Grid on the selected panel">▦</label>
+        <label class="tbtn" title="Play the animations here, from the start (saved comics always play them)"><input type="checkbox" id="motion" aria-label="Play the animations" checked>🎬</label>
         <button id="fullscreen" title="Fullscreen (comic only)" aria-label="Fullscreen (comic only)">⛶</button>
       </div>
     </section>
   </div>
   <div class="col">
-    <section class="panel" id="emojiPanel">
-      <div class="head"><span>Emoji</span><button id="emojiToggle"></button></div>
-      <div id="emojiView"><div id="emojiGrid"></div><div id="allEmoji" hidden><div id="allTabs"></div><div id="allTones"></div><div id="allScroll"></div></div></div>
-      <div id="favGrid" title="Favorites: the emoji you pick most, kept in this browser"></div>
+    <section class="panel" id="emojiPanel" aria-labelledby="emojiHead">
+      <div class="head"><span id="emojiHead" role="heading" aria-level="2">Emoji</span><button id="emojiToggle"></button></div>
+      <div id="emojiView"><div id="emojiGrid" role="group" aria-label="Emoji picked at random"></div><div id="allEmoji" hidden><div id="allTabs" role="group" aria-label="Groups of emoji"></div><div id="allTones" role="group" aria-label="Skin tone"></div><div id="allScroll"></div></div></div>
+      <div id="favGrid" role="group" aria-label="Favorite emoji" title="Favorites: the emoji you pick most, kept in this browser"></div>
       <div class="bar" id="emojiTools">
         <button id="randomEmoji" title="Add a random emoji to the selected panel">🎲 Random</button>
         <button id="reloadEmoji" title="Fill the panel with a new random selection">🔄 More</button>
@@ -235,26 +243,27 @@
         <label class="tbtn" title="Replace: the emoji you click takes the place of the selected one, instead of being added"><input type="checkbox" id="replaceMode">🔁 Replace</label>
       </div>
     </section>
-    <section class="panel" id="textPanel">
-      <div class="head"><span>Text</span><button id="codesBtn" title="Shortcodes: format or animate part of a text" aria-label="Shortcodes">[ ]</button></div>
+    <section class="panel" id="textPanel" aria-labelledby="textHead">
+      <div class="head"><span id="textHead" role="heading" aria-level="2">Text</span><button id="codesBtn" title="Shortcodes: format or animate part of a text" aria-label="Shortcodes">[ ]</button></div>
       <div id="script"></div>
     </section>
   </div>
-</div>
+  <div class="unseen" id="tell" role="status"></div>
+</main>
 <button class="pageArrow" id="pagePrev" aria-label="Previous column">◀︎</button>
 <button class="pageArrow" id="pageNext" aria-label="Next column">▶︎</button>
 
 <div id="codes" class="modal">
-  <div class="box">
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="codesTitle" tabindex="-1">
     <button class="modalX" id="codesClose" aria-label="Close">×</button>
-    <h2>Shortcodes</h2>
+    <h2 id="codesTitle">Shortcodes</h2>
     <p><b>[f]</b>float<b>[/f]</b><br><b>[sh]</b>shake<b>[/sh]</b><br><b>[b]</b>bold<b>[/b]</b><br><b>[i]</b>italic<b>[/i]</b><br><b>[u]</b>underline<b>[/u]</b><br><b>[s]</b>strikethrough<b>[/s]</b></p>
   </div>
 </div>
 <div id="film" class="modal">
-  <div class="box">
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="filmTitle" tabindex="-1">
     <button class="modalX" id="filmClose" aria-label="Close">×</button>
-    <h2>MP4 video</h2>
+    <h2 id="filmTitle">MP4 video</h2>
     <div class="group">
       <div class="row"><label for="filmShape">Shape</label><select id="filmShape"><option value="tall">Vertical, for reels · 1080 × 1920</option><option value="wide">As drawn</option></select></div>
       <div class="row"><label for="filmSecs">Seconds</label><input id="filmSecs" type="number" min="3" max="90" step="any" value="12"></div>
@@ -263,9 +272,9 @@
   </div>
 </div>
 <div id="modal" class="modal">
-  <div class="box">
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
     <button class="modalX" id="modalClose" aria-label="Close">×</button>
-    <h2>Emoji Comics Builder</h2>
+    <h2 id="modalTitle">Emoji Comics Builder</h2>
     <p>A creative project to explore comics &amp; emoji on the Web, by <a href="https://leonardoflores.net" target="_blank" rel="noopener">Leonardo Flores</a>.</p>
     <p>Made with Emoji Comics Builder, a tool to create emoji comics.</p>
     <p>It has three development vectors:</p>
@@ -1373,7 +1382,31 @@ caption {
     const t = e.dataTransfer.getData('text/plain'), [x, y] = pt(e), l = under(x, y);
     if (t && l && graphemes(t).length === 1) addEmoji(t, { l, x: (x - l.fr.x) / l.fr.w, y: (y - l.fr.y) / l.fr.h });
   });
+  // for the keyboard and screen readers
+  const tell = t => { $('tell').textContent = ''; setTimeout(() => { $('tell').textContent = t; }, 50); };
+  function asButton(e) {   // something that isn't a button, used as one
+    e.tabIndex = 0; e.setAttribute('role', 'button');
+    e.addEventListener('keydown', k => { if ((k.key === 'Enter' || k.key === ' ') && !k.repeat) { k.preventDefault(); k.stopPropagation(); e.click(); } });
+    return e;
+  }
+  const nameOf = it => it.k === 'emoji' ? NAME_OF.get(it.e) || it.e : `${TEXTY[it.k]}: ${said(chars(it)) || 'empty'}`;
+  const tellSelected = () => { const l = curLeaf(), it = curItem(); tell(it ? `${nameOf(it)}. Panel ${LAY.leaves.indexOf(l) + 1}` : `Panel ${LAY.leaves.indexOf(l) + 1} of ${LAY.leaves.length}, ${l.p.items.length} ${l.p.items.length === 1 ? 'thing' : 'things'} in it`); };
+  page.addEventListener('keydown', e => {   // on the page: each panel, and then what is in it
+    if (e.key === 'Enter') {
+      e.preventDefault(); e.stopPropagation();
+      const all = LAY.leaves.flatMap(l => [{ p: l.p.id, i: 0 }, ...l.p.items.map(it => ({ p: l.p.id, i: it.id }))]), n = all.findIndex(o => o.p === curLeaf().p.id && o.i === (sel.i || 0));
+      picked = null; sel = all[(n + (e.shiftKey ? -1 : 1) + all.length) % all.length]; render(); tellSelected();
+    } else if (e.key === 'Escape' && sel.i) { e.stopPropagation(); sel = { p: curLeaf().p.id, i: 0 }; render(); tellSelected(); }
+    else if (e.altKey && e.key.startsWith('Arrow')) {
+      const it = curItem(); if (!it || !it.tail || it.tx === undefined || it.k === 'caption') return;
+      e.preventDefault(); e.stopPropagation();
+      const d = e.shiftKey ? 20 : 3, a = -(it.rot || 0) * Math.PI / 180, dx = e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0, dy = e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0;
+      it.tx = r1(it.tx + dx * Math.cos(a) - dy * Math.sin(a)); it.ty = r1(it.ty + dx * Math.sin(a) + dy * Math.cos(a)); edit();
+    }
+  });
+  page.addEventListener('focus', () => { if (page.matches(':focus-visible')) tellSelected(); });
   addEventListener('keydown', e => {
+    if (e.key !== 'Escape' && document.querySelector('.modal.open')) return;
     if (e.key === 'Escape') { $('codes').classList.remove('open'); $('modal').classList.remove('open'); return; }
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox') return;
     const cmd = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
@@ -1413,11 +1446,11 @@ caption {
     LAY.leaves.forEach((l, n) => {
       const d = document.createElement('div'); d.className = 'sp'; d.dataset.p = l.p.id;
       const h = document.createElement('div'); h.className = 'sphead';
-      const b = document.createElement('b'); b.textContent = 'Panel ' + (n + 1); b.title = 'Select this panel';
+      const b = document.createElement('b'); b.textContent = 'Panel ' + (n + 1); b.title = 'Select this panel'; asButton(b);
       b.onclick = () => { sel = { p: l.p.id, i: 0 }; render(); };
-      h.append(grip('Drag to move this panel, with all that is in it'), b);
+      h.append(grip('Drag to move this panel, with all that is in it', 'Move panel ' + (n + 1)), b);
       for (const [k, icon] of [['caption', '▭'], ['speech', '💬'], ['thought', '💭'], ['lettering', '💥']]) {
-        const a = document.createElement('button'); a.textContent = '+ ' + icon; a.title = 'Add ' + (k === 'lettering' ? 'lettering' : k === 'caption' ? 'a caption' : 'a ' + k + ' balloon') + ' to panel ' + (n + 1);
+        const a = document.createElement('button'); a.textContent = '+ ' + icon; a.title = 'Add ' + (k === 'lettering' ? 'lettering' : k === 'caption' ? 'a caption' : 'a ' + k + ' balloon') + ' to panel ' + (n + 1); a.setAttribute('aria-label', a.title);
         a.onclick = () => addText(k, l.p.id); h.appendChild(a);
       }
       d.appendChild(h);
@@ -1432,26 +1465,45 @@ caption {
     const id = first.id, d = document.createElement('div'); d.className = 'sline'; d.dataset.id = id;
     const s = document.createElement('select'), a = document.createElement('textarea'), x = document.createElement('button');
     for (const [k, n] of Object.entries(TEXTY)) s.add(new Option(n, k));
-    s.value = first.k; s.title = 'Change what this is';
+    s.value = first.k; s.title = 'Change what this is'; s.setAttribute('aria-label', 'Kind of text');
     s.onchange = () => {   // the same words as another kind of text: position, tilt and words stay
       const f = find(id), keep = {}; for (const k of ['id', 't', 'x', 'y', 'rot', 'op', 'over']) keep[k] = f.it[k];
       f.l.p.items[f.l.p.items.indexOf(f.it)] = { k: s.value, ...defaults(s.value, f.l), ...keep };
       sel = { p: f.l.p.id, i: id }; edit();
     };
     a.value = first.t; a.rows = 1; a.spellcheck = false; a.placeholder = 'write here'; a.title = 'Shortcodes: [f]float[/f] [sh]shake[/sh] [b]bold[/b] [i]italic[/i] [u]underline[/u] [s]strikethrough[/s]';
+    a.setAttribute('aria-label', `${TEXTY[first.k]}, panel ${LAY.leaves.indexOf(find(id).l) + 1}`);
     a.onfocus = () => { const f = find(id); if (f && sel.i !== id) { sel = { p: f.l.p.id, i: id }; render(); } };
     a.oninput = () => { const f = find(id); if (f) { f.it.t = a.value; grow(a); edit(); } };
-    const o = document.createElement('button'); o.textContent = 'Aa'; o.title = 'Format this text'; o.setAttribute('aria-expanded', id === fmt); o.className = id === fmt ? 'on' : '';
+    const o = document.createElement('button'); o.textContent = 'Aa'; o.title = 'Format this text'; o.setAttribute('aria-label', 'Format this text'); o.setAttribute('aria-expanded', id === fmt); o.className = id === fmt ? 'on' : '';
     o.onclick = () => { const f = find(id); fmt = fmt === id ? 0 : id; if (f) sel = { p: f.l.p.id, i: id }; render(); };
-    x.textContent = '✕'; x.title = 'Delete'; x.onclick = () => removeItem(id);
-    d.append(grip('Drag to move this text, here or to another panel'), s, a, o, x);
+    x.textContent = '✕'; x.title = 'Delete'; x.setAttribute('aria-label', 'Delete this text'); x.onclick = () => removeItem(id);
+    d.append(grip('Drag to move this text, here or to another panel', 'Move this ' + TEXTY[first.k].toLowerCase()), s, a, o, x);
     return d;
   }
   // dragging a box by its grip: a text to another place in the list or to another panel, a panel to another place in the comic
-  function grip(title) {
-    const g = document.createElement('span'); g.className = 'grip'; g.title = title;
+  function grip(title, name) {
+    const g = asButton(document.createElement('span')); g.className = 'grip'; g.title = title; g.setAttribute('aria-label', name + ': press the up or down arrow key');
+    g.onkeydown = e => { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); e.stopPropagation(); shift(g, e.key === 'ArrowUp' ? -1 : 1); };
     g.innerHTML = '<svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2" cy="2" r="1.6"/><circle cx="8" cy="2" r="1.6"/><circle cx="2" cy="8" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="2" cy="14" r="1.6"/><circle cx="8" cy="14" r="1.6"/></svg>';
     return g;
+  }
+  // the same with the arrow keys: one place up (-1) or down (1); a text goes on to the next panel
+  function shift(g, way) {
+    const line = g.closest('.sline'), ls = LAY.leaves, id = +(line ? line.dataset.id : g.closest('.sp').dataset.p);
+    commit();
+    if (!line) {
+      const n = ls.findIndex(l => l.p.id === id), to = n + way; if (!ls[to]) return;
+      movePanel(id, (way < 0 ? ls[to] : ls[to + 1] || { p: { id: 0 } }).p.id);
+    } else {
+      const { it, l } = find(id), texts = l.p.items.filter(i => i.k !== 'emoji'), n = texts.indexOf(it), next = ls[ls.indexOf(l) + way];
+      if (texts[n + way]) moveText(id, l.p.id, (way < 0 ? texts[n - 1] : texts[n + 2] || { id: 0 }).id);
+      else if (next) moveText(id, next.p.id, way < 0 ? 0 : (next.p.items.find(i => i.k !== 'emoji') || { id: 0 }).id);
+      else return;
+    }
+    commit();
+    const now = $('script').querySelector(line ? `.sline[data-id="${id}"] .grip` : `.sp[data-p="${id}"] .grip`), f = line && find(id);
+    if (now) { now.focus(); tell(f ? `Panel ${ls.indexOf(leafOf(f.l.p.id)) + 1}, text ${f.l.p.items.filter(i => i.k !== 'emoji').indexOf(f.it) + 1}` : `Now panel ${ls.findIndex(l => l.p.id === id) + 1}`); }
   }
   let lift = null;   // the box being dragged: { el, id (a text) or p (a panel), to: where it would go }
   const dropLine = document.createElement('div'); dropLine.className = 'dropLine';
@@ -1571,18 +1623,21 @@ caption {
   const tabs = el('div', { id: 'tabs' }), pane = el('div', { id: 'pane' }); tools.append(tabs, pane);
   let openTab = null, lastSel = '';
   function group(name, title) {
-    const g = el('div', { className: 'group', hidden: true }), t = el('button', { textContent: name, title });
+    const g = el('div', { className: 'group', hidden: true, id: 'tools' + name }), t = el('button', { textContent: name, title });
+    t.setAttribute('aria-controls', g.id); g.setAttribute('role', 'group'); g.setAttribute('aria-label', title);
     t.onclick = () => showTab(g);
     tabs.append(t); pane.append(g); g.title_ = t; return g;
   }
-  function showTab(g) { if (openTab !== g) pane.scrollTop = 0; openTab = g; for (const o of pane.children) { o.hidden = o !== g; o.title_.classList.toggle('on', o === g); } }
-  const row = (g, label, ...kids) => { const r = el('div', { className: 'row' }); if (label) r.append(el('label', { textContent: label })); r.append(...kids); g.append(r); return r; };
+  function showTab(g) { if (openTab !== g) pane.scrollTop = 0; openTab = g; for (const o of pane.children) { o.hidden = o !== g; o.title_.classList.toggle('on', o === g); o.title_.setAttribute('aria-expanded', o === g); } }
+  // the names of the controls, for screen readers: their row's, and what each does
+  const named = (e, name) => { if (!e.hasAttribute('aria-label')) e.setAttribute('aria-label', name); return e; };
+  const row = (g, label, ...kids) => { const r = el('div', { className: 'row' }); if (label) for (const k of kids) if (/^(INPUT|SELECT)$/.test(k.tagName)) named(k, label); if (label) r.append(el('label', { textContent: label })); r.append(...kids); g.append(r); return r; };
   const live = (input, value) => { if (document.activeElement !== input) input.value = value; };
   function num(g, label, get, set, { step = 1, min = -1e5, max = 1e5, title = '' } = {}) {
     const i = el('input', { type: 'number', step: 'any', title }), go = v => { set(clamp(r1(v), min, max)); edit(); };
     i.oninput = () => { if (i.value !== '' && isFinite(+i.value)) go(+i.value); };
     i.onblur = () => { i.value = get(); };
-    const r = row(g, label, i, el('button', { textContent: '−', onclick: () => go(get() - step) }), el('button', { textContent: '+', onclick: () => go(get() + step) }));
+    const r = row(g, label, i, named(el('button', { textContent: '−', onclick: () => go(get() - step) }), label + ': less'), named(el('button', { textContent: '+', onclick: () => go(get() + step) }), label + ': more'));
     ctl.push(() => live(i, get())); return r;
   }
   const pair = (a, b) => { const p = el('div', { className: 'pair' }); a.before(p); p.append(a, b); return p; };   // two short rows side by side
@@ -1595,20 +1650,20 @@ caption {
     const c = el('input', { type: 'color', title: label }), t = el('input', { type: 'text', className: 'code', spellcheck: false, title: 'HTML color code' }), go = v => { set(v); edit(); };
     c.oninput = () => go(c.value);
     t.oninput = () => { const v = t.value.trim().replace(/^#?/, '#'); if (/^#[0-9a-f]{6}$/i.test(v)) go(v.toLowerCase()); };
-    t.onblur = () => { t.value = get(); };
+    t.onblur = () => { t.value = get(); }; named(t, label + ': HTML color code');
     ctl.push(() => { c.value = get(); live(t, get()); });
-    return row(g, label, c, el('button', { textContent: '🎲', title: 'Random color', onclick: () => go(randomColor()) }), t);
+    return row(g, label, c, named(el('button', { textContent: '🎲', title: 'Random color', onclick: () => go(randomColor()) }), label + ': random color'), t);
   }
   function toggle(name, title, get, set) {
-    const i = el('input', { type: 'checkbox' }), l = el('label', { className: 'tbtn', title }, i, name);
+    const i = named(el('input', { type: 'checkbox' }), /[a-z]{2}/i.test(name) ? name.replace(/^[^\p{L}]+/u, '') : title), l = el('label', { className: 'tbtn', title }, i, name);
     i.onchange = () => { set(i.checked); edit(); };
     ctl.push(() => { i.checked = !!get(); }); return l;
   }
-  const btn = (textContent, title, onclick) => el('button', { textContent, title, onclick });
+  const btn = (textContent, title, onclick) => { const b = el('button', { textContent, title, onclick }); return /[a-z]{2}/i.test(textContent) ? b : named(b, title); };
 
   const gItem = group('Nothing', 'What is selected on the page');
   const gPanel = group('Panel', 'The selected panel'), gBorder = group('Border', 'The border clicked on the page'), pageTab = group('Page', 'Design and panels of the whole page');
-  const section = name => { const g = el('div', { className: 'group' }); pageTab.append(el('div', { className: 'section', textContent: name }), g); return g; }, gPage = section('Page Design'), gLayout = section('Panels');
+  const section = name => { const g = el('div', { className: 'group' }); pageTab.append(el('div', { className: 'section', role: 'heading', ariaLevel: '3', textContent: name }), g); return g; }, gPage = section('Page Design'), gLayout = section('Panels');
   const thumbs = el('div', { id: 'thumbs' }), layoutMenu = el('details', { id: 'layoutMenu', className: 'menu' }, el('summary', { textContent: 'Choose a layout' }), thumbs); gLayout.append(layoutMenu);
   function drawThumbs() {
     thumbs.innerHTML = '';
@@ -1619,7 +1674,7 @@ caption {
       thumbs.append(b);
     }
   }
-  const nr = el('input', { type: 'number', min: 1, max: 10, value: 3, title: 'Rows' }), nc = el('input', { type: 'number', min: 1, max: 10, value: 2, title: 'Columns' });
+  const nr = el('input', { type: 'number', min: 1, max: 10, value: 3, title: 'Rows', ariaLabel: 'Rows' }), nc = el('input', { type: 'number', min: 1, max: 10, value: 2, title: 'Columns', ariaLabel: 'Columns' });
   row(gLayout, 'Rows × cols', nr, '×', nc, btn('Make', 'Make a grid of this many rows and columns', () => {
     const a = clamp(Math.round(+nr.value) || 1, 1, 10), b = clamp(Math.round(+nc.value) || 1, 1, 10);
     setLayout(plant(a === 1 ? (b === 1 ? 0 : C(Array(b).fill(1))) : rows(...Array(a).fill(b))));
@@ -1641,7 +1696,7 @@ caption {
   const credits = el('input', { type: 'text', spellcheck: false, title: 'New comics start with the last notice written here. Empty it to go back to the usual one' });
   credits.oninput = () => { doc.cr = credits.value; try { localStorage.setItem(NOTICE, doc.cr); } catch (e) {} edit(); };
   credits.onblur = () => { if (!credits.value.trim() && !creditRow.hidden) { doc.cr = notice(); edit(); } };
-  credits.style.cssText = 'flex:1;min-width:0';
+  named(credits, 'Copyright notice'); credits.style.cssText = 'flex:1;min-width:0';
   row(gPage, 'Copyright', toggle('©', 'Show the copyright notice at the bottom right of the comic, in its margin', () => doc.cr, v => { doc.cr = v ? notice() : ''; if (!v) creditRow.hidden = true; }),
     btn('Customize', 'Write your own copyright notice', () => {
       creditRow.hidden = !creditRow.hidden;
@@ -1799,7 +1854,7 @@ caption {
   });
   const keepLooks = () => { try { localStorage.setItem(LOOKS_KEY, JSON.stringify(looks)); return true; } catch (e) { alert('Could not save the style: ' + e.message); return false; } };
   lookPick.onchange = () => { const v = lookPick.value; if (!v) return listLooks(); lookBox.value = v === 'standard' ? STANDARD : looks[v.slice(3)]; listLooks(v); applyLook(); };
-  gLook.append(lookBox);
+  named(lookBox, 'How new things look, as CSS'); lookSay.setAttribute('role', 'status'); gLook.append(lookBox);
   row(gLook, '', btn('Apply', 'Use this for the emoji, balloons and captions you add from now on', () => applyLook()), btn('Apply to comic', 'Use this for everything already in the comic too (lettering keeps its look)', () => applyLook(true)), btn('Save as…', 'Save this code under a name, in this browser', () => {
     if (!applyLook()) return;
     const n = (prompt('Name of the style:', lookPick.value.startsWith('my ') ? lookPick.value.slice(3) : '') || '').trim();
@@ -1899,11 +1954,30 @@ caption {
   function cell(e) {
     const s = document.createElement('span');
     s.textContent = e; s.title = NAME_OF.get(e) || '';
-    s.onclick = () => addEmoji(e);
+    asButton(s); s.tabIndex = -1; s.setAttribute('aria-label', NAME_OF.get(e) || e);
+    s.onclick = ev => { const box = s.parentElement, keys = !ev.detail; if (!keys) s.blur(); addEmoji(e); if (!keys) return; tell('Added ' + (NAME_OF.get(e) || e)); if (!s.isConnected && box) { const again = [...box.children].find(c => c.textContent === e); if (again) { again.tabIndex = 0; again.focus(); } } };   // with the mouse, the arrow keys go on to move the new emoji
     s.draggable = true;
     s.ondragstart = ev => { ev.dataTransfer.setData('text/plain', e); ev.dataTransfer.effectAllowed = 'copy'; };
     return s;
   }
+  // the Tab key stops once in each set of emoji; the arrow keys go through them
+  function oneStop(box) {
+    const cells = () => [...box.querySelectorAll('[role=button]')], first = () => { const all = cells(); if (all.length && !all.some(c => c.tabIndex === 0)) all[0].tabIndex = 0; };
+    new MutationObserver(first).observe(box, { childList: true, subtree: true }); first();
+    box.addEventListener('keydown', e => {
+      const at = e.target.closest('[role=button]'); if (!at || !/^(Arrow|Home$|End$)/.test(e.key)) return;
+      e.preventDefault(); e.stopPropagation();
+      const all = cells(), n = all.indexOf(at), b = at.getBoundingClientRect(), down = e.key === 'ArrowDown', mid = c => { const r = c.getBoundingClientRect(); return Math.abs(r.left - b.left); };
+      let to = { ArrowLeft: all[n - 1], ArrowRight: all[n + 1], Home: all[0], End: all[all.length - 1] }[e.key];
+      if (down || e.key === 'ArrowUp') {   // the nearest one in the next row
+        const rest = down ? all.slice(n + 1) : all.slice(0, n).reverse(); let y = null, best = Infinity;
+        for (const c of rest) { const t = c.getBoundingClientRect().top; if (Math.abs(t - b.top) < 4) continue; if (y === null) y = t; if (Math.abs(t - y) > 4) break; if (mid(c) < best) { best = mid(c); to = c; } }
+      }
+      if (to) { at.tabIndex = -1; to.tabIndex = 0; to.focus(); }
+    });
+    box.addEventListener('focusin', e => { const c = e.target.closest('[role=button]'); if (c) for (const o of box.querySelectorAll('[role=button][tabindex="0"]')) if (o !== c) o.tabIndex = -1; if (c) c.tabIndex = 0; });
+  }
+  for (const k of ['emojiGrid', 'allScroll', 'favGrid']) oneStop($(k));
   const FAV_KEY = 'emojicomics-favorites';
   let favs = {};
   try { favs = JSON.parse(localStorage.getItem(FAV_KEY)) || {}; } catch (e) {}
@@ -1941,8 +2015,8 @@ caption {
       const t = btn(icon, name, () => { scroll.scrollTop = sec.offsetTop; }); t.dataset.g = gi; tabs.append(t);
     });
     for (const tn of TONES) {
-      const t = btn('✊' + tn, tn ? 'Skin tone' : 'No skin tone (yellow)', () => { const top = scroll.scrollTop; tone = tn; buildAll(); scroll.scrollTop = top; });
-      if (tn === tone) t.className = 'on';
+      const t = btn('✊' + tn, ['No skin tone (yellow)', 'Light skin tone', 'Medium-light skin tone', 'Medium skin tone', 'Medium-dark skin tone', 'Dark skin tone'][TONES.indexOf(tn)], () => { const top = scroll.scrollTop; tone = tn; buildAll(); scroll.scrollTop = top; });
+      t.setAttribute('aria-pressed', tn === tone); if (tn === tone) t.className = 'on';
       tones.append(t);
     }
     allBuilt = true; markTab();
@@ -1967,19 +2041,58 @@ caption {
   $('randomEmoji').onclick = () => addEmoji(pick(EMOJI), null, true);   // a random emoji isn't a favorite
   function openEmoji(open) {
     $('emojiPanel').classList.toggle('closed', !open);
-    $('emojiToggle').textContent = open ? '✕' : 'Open'; $('emojiToggle').title = open ? 'Close the emoji panel: the text takes its space' : 'Open the emoji panel';
+    $('emojiToggle').textContent = open ? '✕' : 'Open'; $('emojiToggle').title = open ? 'Close the emoji panel: the text takes its space' : 'Open the emoji panel'; $('emojiToggle').setAttribute('aria-label', open ? 'Close the emoji panel' : 'Open the emoji panel');
     if (open) { if ($('allEmoji').hidden) fillGrid(); fillFavs(); }
   }
   $('emojiToggle').onclick = () => openEmoji($('emojiPanel').classList.contains('closed'));
 
   // ---- Save, load, export ----
   const svgText = (size, parts) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${doc.w} ${doc.h}"${size || ''}>${comic(false, parts)}</svg>`;
+  // What makes a saved comic readable without seeing it (the control panel of emojicomics.net uses this too, in studio/words.mjs, so it uses nothing from outside):
+  // its words in reading order, panel by panel, with the names of the emoji and who speaks, taken from its settings and its drawing.
+  // Gives { cr, panels: [{ cast: [names], lines: [[how, words]] }] }. names: a Map from emoji to names
+  function wordsIn(html, names) {
+    const m = /<!-- (?:Emojicomics|Emoji Comics Builder) settings[^\n]*\n([\s\S]*?)\n-->/.exec(html); if (!m) return null;
+    const d = JSON.parse(m[1]), from = html.indexOf('<svg'), svg = html.slice(from, html.indexOf('</svg>', from)), at = new Map(), all = new Map(), cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+    for (const q of svg.matchAll(/data-i="(\d+)" transform="translate\(([-\d.]+) ([-\d.]+)\)/g)) at.set(+q[1], [+q[2], +q[3]]);
+    (function walk(n) { if (n.k) n.k.forEach(walk); else all.set(n.p.id, n.p); })(d.tree);
+    const moves = { emBounce: 'bouncing', emVibrate: 'vibrating', emSway: 'swaying', emPulse: 'pulsing', emFloat: 'floating', emSpin: 'spinning', emPass: 'passing by', emEnter: 'coming in', emPeek: 'peeking in and out', emRebound: 'bouncing off the edges' };
+    const panels = [...svg.matchAll(/data-p="(\d+)"/g)].map(q => all.get(+q[1])).filter(Boolean).map(p => {
+      // from top to bottom, and from left to right
+      const items = p.items.filter(i => at.has(i.id)).map(i => ({ i, x: at.get(i.id)[0], y: at.get(i.id)[1] })).sort((a, b) => a.y + a.x * 0.1 - b.y - b.x * 0.1), faces = items.filter(o => o.i.k === 'emoji'), name = e => names.get(e) || e;
+      const cast = faces.map(({ i }) => [name(i.e), ...[i.mo, i.tr].filter(k => moves[k]).map(k => moves[k])].join(', '));
+      const lines = items.filter(o => o.i.k !== 'emoji' && (o.i.t || '').trim()).map(({ i, x, y }) => {
+        const has = k => new RegExp(`\\[${k}\\][\\s\\S]*\\[/${k}\\]`, 'i').test(i.t), words = i.t.replace(/\[\/?(sh|[bisuf])\]/gi, '').replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
+        const how = [has('f') && 'floating', has('sh') && 'shaking'].filter(Boolean).join(' and '), said = i.k === 'speech' || i.k === 'thought'; let who = null;
+        if (said && i.tail) {   // the emoji its tail follows, or the one it points at
+          const a = (i.rot || 0) * Math.PI / 180, tx = x + i.tx * Math.cos(a) - i.ty * Math.sin(a), ty = y + i.tx * Math.sin(a) + i.ty * Math.cos(a), far = o => Math.hypot(o.x - tx, o.y - ty);
+          who = faces.find(o => o.i.id === i.fo) || faces.filter(o => far(o) < o.i.s * 1.1).sort((a, b) => far(a) - far(b))[0];
+        }
+        const kind = who ? cap(name(who.i.e)) + (i.k === 'speech' ? ' says' : ' thinks') : { speech: 'Speech', thought: 'Thought', caption: 'Caption', lettering: 'Lettering' }[i.k];
+        return [kind + (how ? `, in ${how} letters` : ''), words];
+      });
+      return { cast, lines };
+    });
+    return { cr: (d.cr || '').trim(), panels };
+  }
+  // a saved comic with those words in it, out of sight, in place of the drawing for screen readers; and, when it moves, a button that stops it, which shows when the Tab key reaches it. Doing it again changes nothing
+  function readable(html, title, names) {
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), w = wordsIn(html, names), from = html.indexOf('<body>'), to = html.indexOf('<svg', from), end = html.indexOf('</svg>', to), cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+    if (!w || from < 0 || to < 0) return html;
+    const moves = html.slice(to, end).includes('animation:'), several = w.panels.length > 1;
+    const say = ({ cast, lines }, n) => `<section>\n<h2>Panel ${n + 1}${several ? ` of ${w.panels.length}` : ''}</h2>\n${cast.length ? `<p>${esc(cap(cast.join('; ')))}.</p>\n` : ''}${lines.map(([how, t]) => `<p>${esc(how)}: ${esc(t)}</p>\n`).join('')}</section>\n`;
+    const text = `\n<main id="words">\n<h1>${esc(title || 'Comic')}</h1>\n${w.panels.map(say).join('')}${w.cr ? `<p>${esc(w.cr)}</p>\n` : ''}</main>\n`;
+    const still = moves ? `<button id="still" aria-pressed="false">Stop the motion</button>\n<scr` + `ipt>\ndocument.getElementById('still').onclick = e => {\n  const b = e.currentTarget, stop = b.getAttribute('aria-pressed') !== 'true';\n  b.setAttribute('aria-pressed', stop);\n  document.getAnimations().forEach(a => { if (stop ? a.playState === 'running' : a.playState === 'paused' && a.effect.target.style.animationPlayState !== 'paused') a[stop ? 'pause' : 'play'](); });\n};\n<\/script>\n` : '';
+    const css = `  #words { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }\n${moves ? `  #still { position: fixed; left: 8px; top: 8px; z-index: 1; padding: 8px 12px; font: bold 16px sans-serif; color: #000; background: #fff; border: 3px solid #000; outline: 3px solid #fff; }\n  #still:not(:focus) { opacity: 0; pointer-events: none; }\n  @media (prefers-reduced-motion: reduce) { #still { display: none; } }\n` : ''}`;
+    const head = html.slice(0, from).replace(/  #words \{[^\n]*\n(?:  (?:#still|@media \(prefers-reduced-motion: reduce\) \{ #still)[^\n]*\n)*/, '').replace('</style>', () => css + '</style>');
+    return head + '<body>' + text + still + html.slice(to).replace(/^<svg(?! aria-hidden)/, '<svg aria-hidden="true"');
+  }
   function htmlText(title) {
     relay(); playing = true; const drawn = svgText('', doc.flow); playing = false;
     const moves = LAY.leaves.some(l => l.p.items.some(animated)) || drawn.includes('animation:tx'), enters = drawn.includes('data-tr="emEnter"');
     const json = JSON.stringify({ ...doc, wk: undefined }).replace(/--/g, '-\\u002d'), sizes = LAY.leaves.map(l => Math.min(36, ...l.p.items.filter(it => isBalloon(it) && it.t).map(it => +it.s)));
     const fit = doc.flow ? `<scr` + `ipt>\n(${fitToScreen})(${JSON.stringify({ w: +doc.w, h: +doc.h, m: +doc.margin, g: +doc.gutter, b: +doc.ob, s: sizes })});\n<\/script>\n` : '';
-    return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title)}</title>\n<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  body { display: flow-root; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n${moves ? `  ${KEYFRAMES}\n  @media (prefers-reduced-motion: reduce) { svg g, svg text { animation: none !important; } }\n` : ''}</style>\n</head>\n<body>\n${drawn}\n<!-- Emoji Comics Builder settings (Load reads these back)\n${json}\n-->\n${fit}${enters ? `<scr` + `ipt>\n(${enterOnSight})();\n<\/script>\n` : ''}${drawn.includes(' data-tail="') ? `<scr` + `ipt>\nmatchMedia('(prefers-reduced-motion: reduce)').matches || (${followTails})(document.querySelector('svg'), ${tailOf});\n<\/script>\n` : ''}</body>\n</html>\n`;
+    return readable(`<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title) || 'Comic'}</title>\n<meta name="keywords" content="comics, webcomics, digital literature, electronic literature, creative coding">\n<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  body { display: flow-root; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n${moves ? `  ${KEYFRAMES}\n  @media (prefers-reduced-motion: reduce) { svg g, svg text { animation: none !important; } }\n` : ''}</style>\n</head>\n<body>\n${drawn}\n<!-- Emoji Comics Builder settings (Load reads these back)\n${json}\n-->\n${fit}${enters ? `<scr` + `ipt>\n(${enterOnSight})();\n<\/script>\n` : ''}${drawn.includes(' data-tail="') ? `<scr` + `ipt>\nmatchMedia('(prefers-reduced-motion: reduce)').matches || (${followTails})(document.querySelector('svg'), ${tailOf});\n<\/script>\n` : ''}</body>\n</html>\n`, title, NAME_OF);
   }
   // the first letters of the first words and emoji names, in reading order
   function suggestedName() {
@@ -2171,8 +2284,20 @@ caption {
   $('about').onclick = () => $('modal').classList.add('open');
   $('modalClose').onclick = () => $('modal').classList.remove('open');
   $('modal').onclick = e => { if (e.target === $('modal')) $('modal').classList.remove('open'); };
+  // an open window takes the keyboard, and gives it back where it was
+  for (const k of ['codes', 'film', 'modal']) {
+    const m = $(k); let back = null, open = false;
+    new MutationObserver(() => {
+      const now = m.classList.contains('open'); if (now === open) return;
+      open = now; if (now) back = document.activeElement;
+      for (const o of [$('grid'), $('pagePrev'), $('pageNext')]) o.inert = now;
+      if (now) m.querySelector('.box').focus(); else if (back && back.isConnected) back.focus();
+    }).observe(m, { attributes: true, attributeFilter: ['class'] });
+  }
   let pageNo = 1;
-  function setPage(p) { pageNo = (p + 3) % 3; $('grid').style.setProperty('--page', pageNo); }
+  const oneColumn = () => { [...document.querySelectorAll('.col')].forEach((c, i) => { c.inert = paged() && i !== pageNo; }); };   // the columns off the screen can't be reached
+  function setPage(p) { pageNo = (p + 3) % 3; $('grid').style.setProperty('--page', pageNo); oneColumn(); }
+  addEventListener('resize', oneColumn); oneColumn();
   $('pagePrev').onclick = () => setPage(pageNo - 1);
   $('pageNext').onclick = () => setPage(pageNo + 1);
 
@@ -2185,6 +2310,8 @@ caption {
     $('script').addEventListener('focusin', () => { if (writing()) { $('grid').classList.add('typing'); showLine(document.activeElement.closest('.sline')); } });
     addEventListener('focusout', () => setTimeout(() => { if (!writing()) { $('grid').classList.remove('typing'); scrollTo(0, 0); } }, 300));   // later, so that a tap on a button isn't lost
   }
+
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('motion').checked = false;   // it can be turned on with 🎬
 
   // ---- Start: a blank comic; Undo brings back the one left in this browser ----
   newDoc();
