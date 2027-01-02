@@ -126,7 +126,7 @@
   .gut:hover circle, .gut.on circle { opacity: 1; }
   .bar { flex: none; display: flex; flex-wrap: wrap; gap: 0.3125rem; align-items: center; justify-content: center; }
   .bar button { font-size: 0.9375rem; padding: 0.25rem 0.4375rem; }
-  #pageTools { gap: 0.25rem; padding: 0.375rem; border-top: 0.1875rem solid #fff; }
+  #pageTools { gap: 0.1875rem; padding: 0.375rem 0.25rem; border-top: 0.1875rem solid #fff; }
   #fileBox { gap: 0.25rem; }
   #fileBox button { font-size: 0.875rem; padding: 0.1875rem 0.375rem; }
 
@@ -223,6 +223,7 @@
         <button data-add="thought" title="Add a thought balloon to the selected panel">💭 Thought</button>
         <button data-add="caption" title="Add a caption to the selected panel">▭ Caption</button>
         <button data-add="lettering" title="Add lettering to the selected panel">💥 Lettering</button>
+        <button id="addControls" title="Add controls to the selected panel: in the saved comic, readers use them to change the motion and journey of its emoji" aria-label="Controls">🎛️</button>
         <button id="undo" title="Undo (⌘Z)" aria-label="Undo">↩︎</button><button id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↪︎</button>
         <label class="tbtn" title="Show or hide the panel numbers (they are only for working: saved comics don't have them)"><input type="checkbox" id="showNums" aria-label="Panel numbers" checked>🔢</label>
         <label class="tbtn" title="Show or hide a grid on the selected panel (it is only for working: saved comics don't show it)"><input type="checkbox" id="panelGrid" aria-label="Grid on the selected panel">▦</label>
@@ -346,7 +347,7 @@
   // (a split's own gutter widths, g, are optional: without them its gutters have the page's width)
   const ABSENT = { page: { spare: [], flow: false, ob: 0, oc: '#000000', cr: '', li: '' }, panel: { off: '', grid: false, snap: true, gn: 8 }, emoji: { mo: '', ms: 100, ma: 100, tr: '', td: 0, ts: 4, wait: 0 },
     speech: { fo: 0, fit: false, bw: 0, bh: 0, align: 'center', u: false, st: false, cs: '', sp: 0, lh: 1.22 }, thought: { fo: 0, fit: false, bw: 0, bh: 0, align: 'center', u: false, st: false, cs: '', sp: 0, lh: 1.22 },
-    caption: { fit: false, bw: 0, bh: 0, u: false, st: false, cs: '', sp: 0, lh: 1.22 }, lettering: { u: false, st: false, cs: '', lh: 1.05 } };
+    caption: { fit: false, bw: 0, bh: 0, u: false, st: false, cs: '', sp: 0, lh: 1.22 }, lettering: { u: false, st: false, cs: '', lh: 1.05 }, controls: {} };
   // every panel of a comic, including those waiting for a layout with room
   const panelsOf = d => { const out = [], walk = n => n.k ? n.k.forEach(walk) : out.push(n.p); walk(d.tree); return out.concat((d.spare || []).map(o => o.p)); };
   function upgrade(d) {
@@ -921,7 +922,7 @@
   }
   const drawItem = it => it.k === 'emoji'
     ? { svg: `<text font-family="${EMOJI_FONT}" font-size="${it.s}" text-anchor="middle" y="${r1(it.s * 0.35)}"${it.flip ? ' transform="scale(-1 1)"' : ''}>${esc(it.e)}</text>`, w: it.s * 1.2, h: it.s * 1.2 }
-    : it.k === 'lettering' ? drawLettering(it) : drawText(it);
+    : it.k === 'lettering' ? drawLettering(it) : it.k === 'controls' ? drawControls(it) : drawText(it);
   const at = (it, l) => [l.fr.x + it.x * l.fr.w, l.fr.y + it.y * l.fr.h];
   // Animated emoji: a motion in place (mo, with its speed ms and amount ma, in %) and a journey (tr) in a direction (td, degrees clockwise from the right) that takes ts seconds; both start after wait seconds.
   // The panel is a window: an emoji on a journey is hidden while it is outside, behind the border. Saved comics carry these keyframes.
@@ -940,11 +941,11 @@
     emBounce: ['Bounce', 0.7, 'linear', (s, a) => r1(-0.5 * s * a) + 'px'], emVibrate: ['Vibrate', 0.25, 'linear', (s, a) => r1(0.05 * s * a) + 'px'], emSway: ['Sway', 1.6, 'ease-in-out', (s, a) => r1(15 * a) + 'deg'],
     emPulse: ['Pulse', 1, 'ease-in-out', (s, a) => r4(1 + 0.25 * a)], emFloat: ['Float', 3, 'ease-in-out', (s, a) => r1(0.12 * s * a) + 'px'], emSpin: ['Spin', 2, 'linear', () => 0]
   };
-  const JOURNEYS = { emPass: ['Pass by', 'linear infinite both'], emEnter: ['Come in and stay', 'cubic-bezier(0.2, 0.7, 0.3, 1) both'], emPeek: ['Peek in and out', 'ease-in-out infinite both'], emRebound: ['Bounce off the edges', 'linear infinite both'] };
+  const JOURNEYS = { emPass: ['Pass by', 'linear infinite both'], emEnter: ['Come in and stay', 'cubic-bezier(0.2, 0.7, 0.3, 1) both'], emPeek: ['Peek in and out', 'ease-in-out infinite both'], emRebound: ['Bounce off the edges', 'linear infinite both'], emRicochet: ['Bounce off of everything', 'linear infinite both'] };
   const travels = it => it.k === 'emoji' && Object.hasOwn(JOURNEYS, it.tr), animated = it => travels(it) || it.k === 'emoji' && Object.hasOwn(MOTIONS, it.mo);
   let playing = false;   // whether what is drawn moves: on the page (🎬) and in saved comics, never in a PNG
   // emRebound: a long way from edge to edge, leaving each in a random direction, that ends where it began. Each emoji has its own keyframes; ts: seconds to cross the panel
-  function rebound(it, l, half) {
+  function rebound(it, l, half, tag = '') {
     const n = l.poly.length, c = [0, 1].map(j => l.poly.reduce((a, q) => a + q[j], 0) / n), home = at(it, l);
     const sides = l.poly.map((a, i) => { const b = l.poly[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return { a, nx: -(b[1] - a[1]) / L, ny: (b[0] - a[0]) / L }; });   // clockwise: these point inside
     const off = (s, [x, y]) => s.nx * (x - s.a[0]) + s.ny * (y - s.a[1]), inner = Math.min(half, ...sides.map(s => off(s, c) * 0.8));
@@ -960,27 +961,136 @@
       if (next.k >= 0) way.push(next);
     }
     way.push(last, { p: start });
-    let len = 0; const marks = way.map((w, i) => len += i ? Math.hypot(w.p[0] - way[i - 1].p[0], w.p[1] - way[i - 1].p[1]) : 0), name = 'emWay' + it.id;
-    return { name, secs: r4(Math.max(0.1, +it.ts || 0) * len / ((l.fr.w + l.fr.h) / 2)) || 1, css: `<style>@keyframes ${name} { ${way.map((w, i) => `${r4(100 * marks[i] / (len || 1))}% { transform: translate(${r1(w.p[0] - home[0])}px, ${r1(w.p[1] - home[1])}px); }`).join(' ')} }</style>` };
+    return path('emWay' + it.id + tag, it, l, way, home);
+  }
+  // emRicochet: the same, also off everything else in the panel, where it stands (not what fills most of it, nor emoji on journeys of their own). r: the emoji's own size, for what isn't an edge
+  function ricochet(it, l, half, r, tag = '') {
+    const n = l.poly.length, c = [0, 1].map(j => l.poly.reduce((a, q) => a + q[j], 0) / n), home = at(it, l), least = 0.2 * Math.min(l.fr.w, l.fr.h);
+    const sides = l.poly.map((a, i) => { const b = l.poly[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return { a, nx: -(b[1] - a[1]) / L, ny: (b[0] - a[0]) / L }; });
+    const off = (s, [x, y]) => s.nx * (x - s.a[0]) + s.ny * (y - s.a[1]), inner = Math.min(half, ...sides.map(s => off(s, c) * 0.8));
+    let things = l.p.items.filter(o => o !== it && o.op > 0 && !travels(o)).map(o => {
+      const [hx, hy] = o.k === 'emoji' ? [o.s / 2, o.s / 2] : reach({ ...o, rot: 0 }, isBalloon(o) ? textBox(o) : null), [x, y] = at(o, l), a = -(o.rot || 0) * Math.PI / 180;
+      return { x, y, hx, hy, cos: Math.cos(a), sin: Math.sin(a), round: o.k === 'emoji' || (o.k === 'speech' || o.k === 'thought') && o.shape !== 'box' || o.k === 'lettering' && !['none', 'box', 'ribbon'].includes(o.back) };
+    }).filter(o => 4 * o.hx * o.hy < 0.6 * l.fr.w * l.fr.h);
+    const far = ([px, py]) => {   // how far the emoji is from touching something (less than 0: it's over it)
+      let m = Infinity;
+      for (const o of things) {
+        const dx = px - o.x, dy = py - o.y, x = Math.abs(dx * o.cos - dy * o.sin), y = Math.abs(dx * o.sin + dy * o.cos); let d;
+        if (o.round) { const k = Math.hypot(x / o.hx, y / o.hy); d = k < 1e-6 ? -Math.min(o.hx, o.hy) : k * (k - 1) / Math.hypot(x / (o.hx * o.hx), y / (o.hy * o.hy)); }
+        else { const u = x - o.hx, v = y - o.hy; d = Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0); }
+        m = Math.min(m, d - r);
+      }
+      return m;
+    };
+    const pull = clamp(Math.max(0, ...sides.map(s => { const d = off(s, home), m = off(s, c); return d < inner ? (inner - d) / (m - d) : 0; })), 0, 1); let start = home.map((v, j) => v + (c[j] - v) * pull);
+    if (far(start) < 0) {   // it begins over something: from the nearest free place. With no room for it anywhere, only the edges count
+      let best = null;
+      for (let i = 1; i < 48; i++) for (let j = 1; j < 48; j++) {
+        const q = [l.fr.x + l.fr.w * i / 48, l.fr.y + l.fr.h * j / 48], d = Math.hypot(q[0] - start[0], q[1] - start[1]);
+        if ((!best || d < best.d) && sides.every(s => off(s, q) >= inner) && far(q) > 1) best = { q, d };
+      }
+      if (best) start = best.q; else things = [];
+    }
+    const go = (p, a) => {   // straight on from p to whatever comes first
+      const dx = Math.cos(a), dy = Math.sin(a), on = t => [p[0] + dx * t, p[1] + dy * t]; let T = Infinity, s = sides[0];
+      for (const q of sides) { const v = q.nx * dx + q.ny * dy; if (v > -1e-6) continue; const t = Math.max(0, (inner - off(q, p)) / v); if (t < T) { T = t; s = q; } }
+      if (things.length) for (let t = 0, i = 0; t < T && i < 400; i++) {
+        const q = on(t), d = far(q);
+        if (d < 0.4) { const gx = far([q[0] + 0.5, q[1]]) - far([q[0] - 0.5, q[1]]), gy = far([q[0], q[1] + 0.5]) - far([q[0], q[1] - 0.5]), L = Math.hypot(gx, gy) || 1; if (gx * dx + gy * dy < 0) return { p: q, nx: gx / L, ny: gy / L, t }; }
+        t += Math.max(0.6, d * 0.8);
+      }
+      return { p: on(T), nx: s.nx, ny: s.ny, t: T };
+    };
+    const q = i => rnd(it.id * 5.3 + i * 2.7); let first = null, last = null, room = -1;
+    for (let i = 1; i < 13 && room < least; i++) { const a = q(i) * 2 * Math.PI, f = go(start, a), b = go(start, a + Math.PI), m = Math.min(f.t, b.t); if (m > room) { first = f; last = b; room = m; } }
+    const way = [{ p: start }, first]; let back = false;
+    for (let i = 2; i < 80 && !back; i++) {
+      const z = way[way.length - 1], dx = last.p[0] - z.p[0], dy = last.p[1] - z.p[1], L = Math.hypot(dx, dy);
+      if (i > 20 && L > least && (dx * z.nx + dy * z.ny) / L > 0.2 && go(z.p, Math.atan2(dy, dx)).t > L - 2) { back = true; break; }   // the way is clear to where it came from
+      let next = null;
+      for (let j = 0; j < 14 && !(next && next.t >= least); j++) { const w = go(z.p, Math.atan2(z.ny, z.nx) + (q(i * 17 + j) - 0.5) * 2.5); if (!next || w.t > next.t) next = w; }
+      way.push(next);
+    }
+    if (!back) way.push(...way.slice(1, -1).reverse());   // or it goes back the way it came
+    way.push(last, { p: start });
+    return path('emHit' + it.id + tag, it, l, way, home);
+  }
+  function path(name, it, l, way, home) {   // the keyframes of a way, at the same speed all along
+    let len = 0; const marks = way.map((w, i) => len += i ? Math.hypot(w.p[0] - way[i - 1].p[0], w.p[1] - way[i - 1].p[1]) : 0);
+    return { name, secs: r4(Math.max(0.1, +it.ts || 0) * len / ((l.fr.w + l.fr.h) / 2)) || 1, css: `@keyframes ${name} { ${way.map((w, i) => `${r4(100 * marks[i] / (len || 1))}% { transform: translate(${r1(w.p[0] - home[0])}px, ${r1(w.p[1] - home[1])}px); }`).join(' ')} }` };
+  }
+  function motionOf(it, mo, wait) { const [, secs, ease, amount] = MOTIONS[mo]; return `--m:${amount(it.s, it.ma / 100)};animation:${mo} ${r4(secs * 100 / Math.max(1, it.ms))}s ${ease} ${wait}s infinite`; }
+  function journeyOf(it, l, tr, mo, wait, tag) {   // mo: the motion it has meanwhile, which takes its own room
+    const [x, y] = at(it, l), a = it.td * Math.PI / 180, dx = r4(Math.cos(a)), dy = r4(Math.sin(a)), xs = l.poly.map(q => q[0]), ys = l.poly.map(q => q[1]);
+    const lift = mo === 'emBounce' ? 0.5 * it.s * it.ma / 100 : mo === 'emFloat' ? 0.12 * it.s * it.ma / 100 : 0, swell = mo === 'emPulse' ? 1 + 0.25 * it.ma / 100 : 1, half = it.s * 0.85 * swell + lift;
+    if (tr === 'emRebound' || tr === 'emRicochet') {
+      const uneven = ['rough', 'wavy', 'jagged'].includes(l.p.border) ? 1.6 * (6 + l.p.bw * 0.8) : 0, edge = it.s * 0.6 * swell + lift + uneven + (l.p.border === 'none' ? 0 : l.p.bw / 2), w = tr === 'emRebound' ? rebound(it, l, edge, tag) : ricochet(it, l, edge, it.s * 0.55 * swell + lift, tag);
+      return { css: w.css, style: `animation:${w.name} ${w.secs}s ${wait}s ${JOURNEYS[tr][1]}` };
+    }
+    const box = [Math.min(...xs) - half, Math.max(...xs) + half, Math.min(...ys) - half, Math.max(...ys) + half];
+    const far = (ux, uy) => Math.max(0, Math.min(ux ? ((ux > 0 ? box[1] : box[0]) - x) / ux : Infinity, uy ? ((uy > 0 ? box[3] : box[2]) - y) / uy : Infinity)), back = far(-dx, -dy), on = far(dx, dy);   // how far to be out of sight, on each side
+    return { css: '', style: `--ax:${r1(-dx * back)}px;--ay:${r1(-dy * back)}px;--bx:${r1(dx * on)}px;--by:${r1(dy * on)}px;animation:${tr} ${Math.max(0.1, +it.ts || 0)}s ${wait}s ${JOURNEYS[tr][1]}` };
   }
   function animate(it, l, svg) {
-    const [x, y] = at(it, l), wait = +it.wait || 0;
-    if (Object.hasOwn(MOTIONS, it.mo)) {
-      const [, secs, ease, amount] = MOTIONS[it.mo];
-      svg = `<g style="--m:${amount(it.s, it.ma / 100)};animation:${it.mo} ${r4(secs * 100 / Math.max(1, it.ms))}s ${ease} ${wait}s infinite">${svg}</g>`;
-    }
-    if (travels(it)) {
-      const a = it.td * Math.PI / 180, dx = r4(Math.cos(a)), dy = r4(Math.sin(a)), xs = l.poly.map(q => q[0]), ys = l.poly.map(q => q[1]);
-      const lift = it.mo === 'emBounce' ? 0.5 * it.s * it.ma / 100 : it.mo === 'emFloat' ? 0.12 * it.s * it.ma / 100 : 0, half = it.s * 0.85 * (it.mo === 'emPulse' ? 1 + 0.25 * it.ma / 100 : 1) + lift;
-      if (it.tr === 'emRebound') {
-        const uneven = ['rough', 'wavy', 'jagged'].includes(l.p.border) ? 1.6 * (6 + l.p.bw * 0.8) : 0, w = rebound(it, l, it.s * 0.6 * (it.mo === 'emPulse' ? 1 + 0.25 * it.ma / 100 : 1) + lift + uneven + (l.p.border === 'none' ? 0 : l.p.bw / 2));
-        return `${w.css}<g data-tr="${it.tr}" style="animation:${w.name} ${w.secs}s ${wait}s ${JOURNEYS[it.tr][1]}">${svg}</g>`;
-      }
-      const box = [Math.min(...xs) - half, Math.max(...xs) + half, Math.min(...ys) - half, Math.max(...ys) + half];
-      const far = (ux, uy) => Math.max(0, Math.min(ux ? ((ux > 0 ? box[1] : box[0]) - x) / ux : Infinity, uy ? ((uy > 0 ? box[3] : box[2]) - y) / uy : Infinity)), back = far(-dx, -dy), on = far(dx, dy);   // how far to be out of sight, on each side
-      svg = `<g data-tr="${it.tr}" style="--ax:${r1(-dx * back)}px;--ay:${r1(-dy * back)}px;--bx:${r1(dx * on)}px;--by:${r1(dy * on)}px;animation:${it.tr} ${Math.max(0.1, +it.ts || 0)}s ${wait}s ${JOURNEYS[it.tr][1]}">${svg}</g>`;
-    }
+    const wait = +it.wait || 0, moves = Object.hasOwn(MOTIONS, it.mo), goes = travels(it), held = steered(it, l, 'mo') || steered(it, l, 'tr');   // held: readers can change it, so both groups are there
+    if (moves || held) svg = `<g${held ? ' data-m="1"' : ''}${moves ? ` style="${motionOf(it, it.mo, wait)}"` : ''}>${svg}</g>`;
+    if (goes || held) { const j = goes ? journeyOf(it, l, it.tr, it.mo, wait) : { css: '' }; svg = `${j.css && `<style>${j.css}</style>`}<g${held ? ' data-j="1"' : ''}${goes ? ` data-tr="${it.tr}" style="${j.style}"` : ''}>${svg}</g>`; }
     return svg;
+  }
+  // ---- Controls in the comic (k: 'controls'): menus with which readers change the motion (mo) and the journey (tr) of an emoji of its panel (fo: its id; 0: all of them) ----
+  const MENUS = [['mo', 'Motion', MOTIONS], ['tr', 'Journey', JOURNEYS]];
+  function steeredBy(c, l) { const all = l.p.items.filter(o => o.k === 'emoji'), one = all.filter(o => o.id === c.fo); return one.length ? one : all; }
+  const steered = (it, l, k) => l.p.items.some(c => c.k === 'controls' && c[k] && c.op > 0 && steeredBy(c, l).includes(it));
+  function drawControls(it) {
+    const f = find(it.id), all = f ? steeredBy(it, f.l) : [], s = it.s, pad = s * 0.6, h = s * 1.7, gap = s * 0.45, menus = MENUS.filter(([k]) => it[k]);
+    setFont(it); const wide = t => mctx.measureText(t).width, names = m => ['None', ...Object.values(m).map(v => v[0])];
+    const label = Math.max(0, ...menus.map(m => wide(m[1]))), menu = Math.max(0, ...menus.flatMap(m => names(m[2])).map(wide)) + s * 2, w = 2 * pad + label + s * 0.6 + menu, H = 2 * pad + menus.length * (h + gap) - gap, left = w / 2 - pad - menu;
+    const look = `font-family="${fontOf(it)}" font-size="${s}"${it.b ? ' font-weight="bold"' : ''}${it.i ? ' font-style="italic"' : ''} fill="${it.col}"`, line = `stroke="${it.line}" fill="${it.fill}"`;
+    return { w: w + it.lw, h: H + it.lw, svg: `<rect x="${r1(-w / 2)}" y="${r1(-H / 2)}" width="${r1(w)}" height="${r1(H)}" rx="${r1(s * 0.4)}" ${line} stroke-width="${it.lw}"/>` + menus.map(([k, name, m], n) => {
+      const y = -H / 2 + pad + n * (h + gap), mid = r1(y + h / 2 + s * 0.35), now = all[0] && Object.hasOwn(m, all[0][k]) ? m[all[0][k]][0] : 'None', x = w / 2 - pad - s * 0.75;
+      return `<text x="${r1(-w / 2 + pad)}" y="${mid}" ${look}>${name}</text><g data-ctl="${k}" data-for="${all.map(o => o.id).join(' ')}"><rect x="${r1(left)}" y="${r1(y)}" width="${r1(menu)}" height="${r1(h)}" rx="${r1(s * 0.3)}" ${line} stroke-width="${r1(Math.max(1, it.lw * 0.7))}"/><text x="${r1(left + s * 0.5)}" y="${mid}" ${look}>${now}</text><path d="M${r1(x - s * 0.3)} ${r1(y + h / 2 - s * 0.15)}l${r1(s * 0.3)} ${r1(s * 0.35)}l${r1(s * 0.3)} ${r1(-s * 0.35)}" fill="none" stroke="${it.col}" stroke-width="${r1(s * 0.13)}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    }).join('') };
+  }
+  // what a saved comic needs for them: for each emoji, the style of every motion and of every journey (which depends on the motions that take more room)
+  function steering() {
+    const all = {}; let css = '';
+    for (const l of LAY.leaves) for (const it of l.p.items) {
+      if (it.k !== 'emoji') continue;
+      const mo = steered(it, l, 'mo'), tr = steered(it, l, 'tr'); if (!mo && !tr) continue;
+      const o = all[it.id] = { name: NAME_OF.get(it.e) || it.e, now: { mo: Object.hasOwn(MOTIONS, it.mo) ? it.mo : '', tr: travels(it) ? it.tr : '' }, mo: {}, tr: {} };
+      if (mo) for (const k in MOTIONS) o.mo[k] = motionOf(it, k, 0);
+      for (const k of tr ? Object.keys(JOURNEYS) : o.now.tr ? [o.now.tr] : []) for (const m of mo ? ['', 'emBounce', 'emFloat', 'emPulse'] : [o.now.mo]) { const j = journeyOf(it, l, k, m, 0, '_' + m); css += j.css && `  ${j.css}\n`; (o.tr[k] ||= {})[m] = j.style; }
+    }
+    return { all, css, menus: Object.fromEntries(MENUS.map(([k, name, m]) => [k, [name, [['', 'None'], ...Object.entries(m).map(([v, [n]]) => [v, n])]]])) };
+  }
+  // goes into saved comics: a real menu, see-through, over each one drawn, so that it works with a finger, the keyboard and screen readers
+  function steer(svg, { all, menus }) {
+    const room = document.createElement('section'); room.setAttribute('aria-label', 'Controls'); document.body.append(room);
+    const list = [...svg.querySelectorAll('[data-ctl]')].map(g => {
+      const k = g.dataset.ctl, ids = g.dataset.for.split(' ').filter(id => all[id]), [name, options] = menus[k], s = document.createElement('select');
+      s.setAttribute('aria-label', `${name} of ${ids.length > 1 ? 'the emoji in this panel' : ids.length ? all[ids[0]].name : 'the emoji'}`); s.className = 'menu';
+      for (const [v, n] of options) s.add(new Option(n, v));
+      s.onchange = () => { for (const id of ids) { all[id].now[k] = s.value; move(id); } show(); };
+      for (const t of ['click', 'keydown', 'touchstart', 'touchmove', 'touchend']) s.addEventListener(t, e => e.stopPropagation(), { passive: true });   // the page around the comic uses them too
+      room.append(s);
+      return { g, k, ids, s, box: g.querySelector('rect'), text: g.querySelector('text'), was: '' };
+    });
+    const put = (g, style) => { if (g && g.was !== style) { g.was = style; g.style.cssText = style.replace(/animation:([^;]*)$/, 'animation:$1 !important'); } };   // chosen by the reader, so it also moves where less motion is preferred
+    const move = id => {
+      const { now, mo, tr } = all[id], g = svg.querySelector(`g[data-i="${id}"]`), way = tr[now.tr];
+      if (Object.keys(mo).length) put(g.querySelector('[data-m]'), mo[now.mo] || '');
+      put(g.querySelector('[data-j]'), way ? way[now.mo] || way[''] || Object.values(way)[0] : '');
+    };
+    const show = () => { for (const o of list) { const v = o.ids.length ? all[o.ids[0]].now[o.k] : ''; o.s.value = v; o.text.textContent = menus[o.k][1].find(q => q[0] === v)[1]; } };
+    const place = () => {
+      const b = svg.getBoundingClientRect();
+      for (const o of list) {
+        const r = o.box.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, css = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px${x < b.left || x > b.right || y < b.top || y > b.bottom ? ';visibility:hidden' : ''}`;
+        if (css !== o.was) o.s.style.cssText = o.was = css;
+      }
+      requestAnimationFrame(place);
+    };
+    show(); place();
   }
   // goes into saved comics: an emoji that comes in waits until its panel is on the screen
   function enterOnSight() {
@@ -997,7 +1107,7 @@
   function placed(it, l) {
     const d = drawItem(it), [x, y] = at(it, l);
     boxes.set(it.id, d);
-    if (playing && it.id !== moving && animated(it)) return `<g data-i="${it.id}" transform="translate(${r1(x)} ${r1(y)})"${it.op < 100 ? ` opacity="${it.op / 100}"` : ''}>${animate(it, l, it.rot ? `<g transform="rotate(${it.rot})">${d.svg}</g>` : d.svg)}</g>`;
+    if (playing && it.id !== moving && (animated(it) || it.k === 'emoji' && (steered(it, l, 'mo') || steered(it, l, 'tr')))) return `<g data-i="${it.id}" transform="translate(${r1(x)} ${r1(y)})"${it.op < 100 ? ` opacity="${it.op / 100}"` : ''}>${animate(it, l, it.rot ? `<g transform="rotate(${it.rot})">${d.svg}</g>` : d.svg)}</g>`;
     return `<g data-i="${it.id}" transform="translate(${r1(x)} ${r1(y)})${it.rot ? ` rotate(${it.rot})` : ''}"${it.op < 100 ? ` opacity="${it.op / 100}"` : ''}>${d.svg}</g>`;
   }
   // the Creative Commons licenses a comic can have (li; '': none, all rights reserved)
@@ -1018,7 +1128,7 @@
     for (const l of LAY.leaves) {
       const p = l.p, d = borderPath(l), stroke = p.off ? borderLines(l) : d, line = (w, c, dash = '') => `<path d="${stroke}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="${p.border === 'jagged' ? 'miter' : 'round'}"${dash} pointer-events="none"/>`;
       let inner = '', top = '';
-      for (const it of p.items) if (it.over && !travels(it) || it.id === moving) top += placed(it, l); else inner += placed(it, l);
+      for (const it of p.items) if (it.over && !travels(it) && !(it.k === 'emoji' && steered(it, l, 'tr')) || it.id === moving) top += placed(it, l); else inner += placed(it, l);
       over += parts && top ? `<g data-o="${LAY.leaves.indexOf(l)}">${top}</g>` : top;
       if (parts) {
         const xs = l.poly.map(q => q[0]), ys = l.poly.map(q => q[1]), e = p.border === 'none' ? 0 : p.bw / 2, x = Math.min(...xs) - e, y = Math.min(...ys) - e;
@@ -1277,6 +1387,7 @@ caption {
   function defaults(k, l) {
     const m = Math.min(l.fr.w, l.fr.h), s = (k !== 'lettering' && lookOf(k).s) || (k === 'emoji' ? 120 : 24);
     if (k === 'emoji') return { s, flip: false, mo: '', ms: 100, ma: 100, tr: '', td: 0, ts: 4, wait: 0 };
+    if (k === 'controls') { const t = look.text; return { s: t.s || 24, fo: 0, mo: true, tr: true, font: t.font === undefined ? 'Comic Sans MS' : t.font, b: !!t.b, i: !!t.i, col: t.col || '#000000', fill: '#ffffff', line: '#000000', lw: 3 }; }
     if (k === 'lettering') return { s: r1(m * 0.26), font: 'Impact', b: false, i: false, c1: '#ffee00', c2: '#ff5a00', line: '#000000', lw: 5, depth: 10, dcol: '#000000', arr: 'arch', bend: 30, sp: 2, u: false, st: false, cs: '', lh: 1.05, back: 'burst', bfill: '#e3001b', bline: '#000000' };
     const t = { s, fit: true, bw: 0, bh: 0, w: r1(Math.min(l.fr.w * 0.6, s * 14)), font: 'Comic Sans MS', b: true, i: false, u: false, st: false, cs: '', align: 'center', sp: 0, lh: 1.22, col: '#000000', fill: '#ffffff', line: '#000000', lw: 3 };
     if (k === 'caption') return { ...t, w: r1(l.fr.w * 0.7), fill: '#fff3b0', shape: 'box', align: 'left', ...lookOf(k) };
@@ -1285,7 +1396,7 @@ caption {
   function add(k, props = {}, where) {
     commit();
     const l = where ? where.l : curLeaf(), same = l.p.items.filter(i => i.k === k).length;
-    const spot = where ? { x: where.x, y: where.y } : k === 'emoji' ? { x: [0.5, 0.25, 0.75, 0.38, 0.62][same % 5], y: 0.64 } : k === 'caption' ? { x: 0.5, y: same % 2 ? 0.9 : 0.1 } : k === 'lettering' ? { x: 0.5, y: 0.45 } : { x: same % 2 ? 0.66 : 0.38, y: 0.24 + 0.08 * same % 0.4 };
+    const spot = where ? { x: where.x, y: where.y } : k === 'emoji' ? { x: [0.5, 0.25, 0.75, 0.38, 0.62][same % 5], y: 0.64 } : k === 'caption' ? { x: 0.5, y: same % 2 ? 0.9 : 0.1 } : k === 'controls' ? { x: 0.5, y: 0.82 } : k === 'lettering' ? { x: 0.5, y: 0.45 } : { x: same % 2 ? 0.66 : 0.38, y: 0.24 + 0.08 * same % 0.4 };
     const it = { id: doc.n++, k, x: r4(spot.x), y: r4(spot.y), rot: 0, op: 100, over: false, ...defaults(k, l), ...props };
     if (k !== 'emoji' && it.t === undefined) it.t = k === 'lettering' ? 'POW!' : '';
     l.p.items.push(it);
@@ -1302,6 +1413,7 @@ caption {
   }
   function addText(k, p) { if (p) sel.p = p; const it = add(k); focusText(it.id); }
   for (const b of document.querySelectorAll('[data-add]')) b.onclick = () => addText(b.dataset.add);
+  $('addControls').onclick = () => add('controls');
   function removeItem(id) { const f = find(id); if (!f) return; commit(); f.l.p.items.splice(f.l.p.items.indexOf(f.it), 1); if (sel.i === id) sel.i = 0; render(); commit(); }
   function duplicate() { const f = sel.i && find(sel.i); if (!f) return; commit(); const it = { ...f.it, id: doc.n++, x: r4(f.it.x + 0.06), y: r4(f.it.y + 0.06) }; f.l.p.items.push(it); sel.i = it.id; if (it.fit) settle(it, f.l); else makeWay(it, f.l); render(); commit(); }
   function reorder(front) { const f = sel.i && find(sel.i); if (!f) return; const a = f.l.p.items; a.splice(a.indexOf(f.it), 1); if (front) a.push(f.it); else a.unshift(f.it); edit(); }
@@ -1399,7 +1511,7 @@ caption {
     e.addEventListener('keydown', k => { if ((k.key === 'Enter' || k.key === ' ') && !k.repeat) { k.preventDefault(); k.stopPropagation(); e.click(); } });
     return e;
   }
-  const nameOf = it => it.k === 'emoji' ? NAME_OF.get(it.e) || it.e : `${TEXTY[it.k]}: ${said(chars(it)) || 'empty'}`;
+  const nameOf = it => it.k === 'emoji' ? NAME_OF.get(it.e) || it.e : it.k === 'controls' ? 'Controls' : `${TEXTY[it.k]}: ${said(chars(it)) || 'empty'}`;
   const tellSelected = () => { const l = curLeaf(), it = curItem(); tell(it ? `${nameOf(it)}. Panel ${LAY.leaves.indexOf(l) + 1}` : `Panel ${LAY.leaves.indexOf(l) + 1} of ${LAY.leaves.length}, ${l.p.items.length} ${l.p.items.length === 1 ? 'thing' : 'things'} in it`); };
   page.addEventListener('keydown', e => {   // on the page: each panel, and then what is in it
     if (e.key === 'Enter') {
@@ -1440,7 +1552,7 @@ caption {
   let fmt = 0, fmtCtl = [];   // the text whose format is open, and its controls
   function syncText() {
     if (fmt && !find(fmt)) fmt = 0;
-    const sig = LAY.leaves.map(l => l.p.id + ':' + l.p.items.filter(i => i.k !== 'emoji').map(i => i.id + i.k)).join('|') + '|' + fmt;
+    const sig = LAY.leaves.map(l => l.p.id + ':' + l.p.items.filter(i => TEXTY[i.k]).map(i => i.id + i.k)).join('|') + '|' + fmt;
     if (sig !== textSig) { textSig = sig; buildText(); }
     for (const d of $('script').children) d.classList.toggle('on', +d.dataset.p === sel.p);
     for (const d of lines()) {
@@ -1464,7 +1576,7 @@ caption {
         a.onclick = () => addText(k, l.p.id); h.appendChild(a);
       }
       d.appendChild(h);
-      for (const it of l.p.items) if (it.k !== 'emoji') { d.appendChild(textLine(it)); if (it.id === fmt) d.appendChild(formatBox(it)); }
+      for (const it of l.p.items) if (TEXTY[it.k]) { d.appendChild(textLine(it)); if (it.id === fmt) d.appendChild(formatBox(it)); }
       root.appendChild(d);
     });
     root.querySelectorAll('textarea').forEach(grow);
@@ -1585,7 +1697,7 @@ caption {
     commit();
     const to = scopes[it.k];
     for (const p of panelsOf(doc)) for (const o of p.items) {
-      if (o === it || o.k === 'emoji' || (to === 'kind' ? o.k !== it.k : to === 'words' && o.k === 'lettering')) continue;
+      if (o === it || !TEXTY[o.k] || (to === 'kind' ? o.k !== it.k : to === 'words' && o.k === 'lettering')) continue;
       for (const k of keys) {
         if (k === 's') textSize(o, it.s);
         else if (k === 'col') {
@@ -1847,7 +1959,7 @@ caption {
     if (everything) {
       commit();
       for (const p of panelsOf(doc)) for (const it of p.items) {
-        if (it.k === 'lettering') continue;
+        if (it.k === 'lettering' || it.k === 'controls') continue;
         const { s, ...rest } = lookOf(it.k);
         if (s) { if (it.k === 'emoji') it.s = s; else textSize(it, s); }
         Object.assign(it, rest);
@@ -1886,7 +1998,7 @@ caption {
     itemKey = key; itemCtl = []; ctl = itemCtl;
     gItem.replaceChildren(); gItem.title_.hidden = !it;
     if (!it) { ctl = fixed; return; }
-    gItem.title_.textContent = it.k === 'emoji' ? 'Emoji ' + it.e : TEXTY[it.k];
+    gItem.title_.textContent = it.k === 'emoji' ? 'Emoji ' + it.e : it.k === 'controls' ? 'Controls' : TEXTY[it.k];
     const g = gItem, cur = () => curItem() || it, val = k => [() => cur()[k], v => cur()[k] = v];
     if (it.k === 'speech') choice(g, 'Balloon', ...val('shape'), [['round', 'Round'], ['box', 'Box'], ['shout', 'Shout'], ['whisper', 'Whisper'], ['wobbly', 'Wobbly']]);
     if (it.k === 'thought') choice(g, 'Balloon', ...val('shape'), [['cloud', 'Cloud'], ['round', 'Round'], ['whisper', 'Dashed']]);
@@ -1894,6 +2006,16 @@ caption {
     if (it.k === 'lettering') {
       choice(g, 'Letters', ...val('arr'), [['straight', 'Straight'], ['arch', 'Arch'], ['wave', 'Wave'], ['grow', 'Grow'], ['bulge', 'Bulge'], ['zigzag', 'Zigzag'], ['scatter', 'Scatter'], ['rise', 'Rise'], ['mix', 'Big and small'], ['tumble', 'Tumble'], ['ring', 'Ring']]);
       num(g, 'Amount', ...val('bend'), { step: 10, min: -200, max: 200, title: 'How strongly the letters bend, grow or scatter (negative: the other way)' });
+    }
+    if (it.k === 'controls') {
+      const s = el('select', { title: 'The emoji whose motion and journey readers can change' }), which = row(g, 'For', s), menu = (k, other, name) => toggle(name, `Let readers choose the ${name.toLowerCase()}`, () => cur()[k], v => { cur()[k] = v; if (!v) cur()[other] = true; }); let had = null;
+      s.onchange = () => { cur().fo = +s.value; edit(); };
+      ctl.push(() => {
+        const f = find(cur().id), all = f ? f.l.p.items.filter(o => o.k === 'emoji') : [], key = all.map(o => o.id + o.e).join();
+        if (key !== had) { had = key; s.replaceChildren(new Option(all.length ? 'Every emoji in the panel' : 'No emoji in this panel yet', 0), ...all.map(o => new Option(o.e, o.id))); }
+        s.value = all.some(o => o.id === cur().fo) ? cur().fo : 0;
+      });
+      row(g, 'Menus', menu('mo', 'tr', 'Motion'), menu('tr', 'mo', 'Journey'));
     }
     let size;
     if (isBalloon(it)) {
@@ -1925,8 +2047,8 @@ caption {
       const speed = num(g, 'Speed %', ...again('ms'), { step: 10, min: 5, max: 1000 }), amount = num(g, 'Amount', ...again('ma'), { step: 10, min: 0, max: 1000, title: 'How far, or how much, in %' }), p1 = pair(speed, amount);
       choice(g, 'Journey', ...again('tr'), list(JOURNEYS));
       const way = choice(g, 'Moves', () => String(cur().td), v => { cur().td = +v; since = null; }, [['0', 'To the right'], ['180', 'To the left'], ['270', 'Up'], ['90', 'Down'], ['315', 'Up and right'], ['225', 'Up and left'], ['45', 'Down and right'], ['135', 'Down and left']]);
-      const secs = num(g, 'Seconds', ...again('ts'), { step: 0.5, min: 0.1, max: 600, title: 'How long the journey takes (bouncing off the edges: to cross the panel)' }), wait = num(g, 'Wait', ...again('wait'), { step: 0.5, min: 0, max: 600, title: 'Seconds before it starts' }), p2 = pair(secs, wait);
-      ctl.push(() => { const t = travels(cur()); p1.hidden = !cur().mo; amount.hidden = cur().mo === 'emSpin'; secs.hidden = !t; way.hidden = !t || cur().tr === 'emRebound'; p2.hidden = !animated(cur()); });
+      const secs = num(g, 'Seconds', ...again('ts'), { step: 0.5, min: 0.1, max: 600, title: 'How long the journey takes (bouncing: to cross the panel)' }), wait = num(g, 'Wait', ...again('wait'), { step: 0.5, min: 0, max: 600, title: 'Seconds before it starts' }), p2 = pair(secs, wait);
+      ctl.push(() => { const t = travels(cur()); p1.hidden = !cur().mo; amount.hidden = cur().mo === 'emSpin'; secs.hidden = !t; way.hidden = !t || cur().tr === 'emRebound' || cur().tr === 'emRicochet'; p2.hidden = !animated(cur()); });
     }
     if (it.k === 'speech' || it.k === 'thought') {   // the emoji of its panel, to choose the one its tail follows
       const s = el('select', { title: 'While the comic is moving, the tip of the tail stays with this emoji. When it is still, as in a PNG, the tail points where you aimed it' }), follow = row(g, 'Tail follows', s); let had = '';
@@ -1942,7 +2064,7 @@ caption {
     if (it.k === 'speech' || it.k === 'thought') r.append(toggle('Tail', 'Show the tail (drag its yellow handle on the page to aim it)', ...val('tail')));
     if (isBalloon(it)) r.append(toggle('Fit to space', 'Wrap and grow in the free space of the panel, clear of everything else in it. Resizing the balloon turns this off', ...val('fit')));
     const over = toggle('Over the border', 'Let it go past the edges of its panel', ...val('over')); r.append(over);
-    ctl.push(() => { over.hidden = travels(cur()); });   // on a journey, the panel is always a window
+    ctl.push(() => { const f = find(cur().id); over.hidden = travels(cur()) || !!f && cur().k === 'emoji' && steered(cur(), f.l, 'tr'); });   // on a journey, the panel is always a window
     row(g, '', btn('Front', 'Bring to the front of its panel', () => reorder(true)), btn('Back', 'Send to the back of its panel', () => reorder(false)), btn('Duplicate', 'Duplicate (⌘D)', duplicate), btn('✕ Delete', 'Delete', () => removeItem(sel.i)));
     ctl = fixed;
   }
@@ -2067,7 +2189,7 @@ caption {
     const d = JSON.parse(m[1]), from = html.indexOf('<svg'), svg = html.slice(from, html.indexOf('</svg>', from)), at = new Map(), all = new Map(), cap = t => t.charAt(0).toUpperCase() + t.slice(1);
     for (const q of svg.matchAll(/data-i="(\d+)" transform="translate\(([-\d.]+) ([-\d.]+)\)/g)) at.set(+q[1], [+q[2], +q[3]]);
     (function walk(n) { if (n.k) n.k.forEach(walk); else all.set(n.p.id, n.p); })(d.tree);
-    const moves = { emBounce: 'bouncing', emVibrate: 'vibrating', emSway: 'swaying', emPulse: 'pulsing', emFloat: 'floating', emSpin: 'spinning', emPass: 'passing by', emEnter: 'coming in', emPeek: 'peeking in and out', emRebound: 'bouncing off the edges' };
+    const moves = { emBounce: 'bouncing', emVibrate: 'vibrating', emSway: 'swaying', emPulse: 'pulsing', emFloat: 'floating', emSpin: 'spinning', emPass: 'passing by', emEnter: 'coming in', emPeek: 'peeking in and out', emRebound: 'bouncing off the edges', emRicochet: 'bouncing off everything' };
     const panels = [...svg.matchAll(/data-p="(\d+)"/g)].map(q => all.get(+q[1])).filter(Boolean).map(p => {
       // from top to bottom, and from left to right
       const items = p.items.filter(i => at.has(i.id)).map(i => ({ i, x: at.get(i.id)[0], y: at.get(i.id)[1] })).sort((a, b) => a.y + a.x * 0.1 - b.y - b.x * 0.1), faces = items.filter(o => o.i.k === 'emoji'), name = e => names.get(e) || e;
@@ -2090,7 +2212,7 @@ caption {
   function readable(html, title, names) {
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), w = wordsIn(html, names), from = html.indexOf('<body>'), to = html.indexOf('<svg', from), end = html.indexOf('</svg>', to), cap = t => t.charAt(0).toUpperCase() + t.slice(1);
     if (!w || from < 0 || to < 0) return html;
-    const moves = html.slice(to, end).includes('animation:'), several = w.panels.length > 1;
+    const moves = /animation:| data-ctl="/.test(html.slice(to, end)), several = w.panels.length > 1;
     const say = ({ cast, lines }, n) => `<section>\n<h2>Panel ${n + 1}${several ? ` of ${w.panels.length}` : ''}</h2>\n${cast.length ? `<p>${esc(cap(cast.join('; ')))}.</p>\n` : ''}${lines.map(([how, t]) => `<p>${esc(how)}: ${esc(t)}</p>\n`).join('')}</section>\n`;
     const text = `\n<main id="words">\n<h1>${esc(title || 'Comic')}</h1>\n${w.panels.map(say).join('')}${w.cr ? `<p>${esc(w.cr)}</p>\n` : ''}${w.li ? `<p>License: CC ${w.li.toUpperCase()} 4.0</p>\n` : ''}</main>\n`;
     const still = moves ? `<button id="still" aria-pressed="false">Stop the motion</button>\n<scr` + `ipt>\ndocument.getElementById('still').onclick = e => {\n  const b = e.currentTarget, stop = b.getAttribute('aria-pressed') !== 'true';\n  b.setAttribute('aria-pressed', stop);\n  document.getAnimations().forEach(a => { if (stop ? a.playState === 'running' : a.playState === 'paused' && a.effect.target.style.animationPlayState !== 'paused') a[stop ? 'pause' : 'play'](); });\n};\n<\/script>\n` : '';
@@ -2100,10 +2222,10 @@ caption {
   }
   function htmlText(title) {
     relay(); playing = true; const drawn = svgText('', doc.flow); playing = false;
-    const moves = LAY.leaves.some(l => l.p.items.some(animated)) || drawn.includes('animation:tx'), enters = drawn.includes('data-tr="emEnter"');
+    const moves = LAY.leaves.some(l => l.p.items.some(animated)) || drawn.includes('animation:tx') || drawn.includes(' data-ctl="'), menus = drawn.includes(' data-ctl="') && steering(), enters = drawn.includes('data-tr="emEnter"');
     const json = JSON.stringify({ ...doc, wk: undefined }).replace(/--/g, '-\\u002d'), sizes = LAY.leaves.map(l => Math.min(36, ...l.p.items.filter(it => isBalloon(it) && it.t).map(it => +it.s)));
     const fit = doc.flow ? `<scr` + `ipt>\n(${fitToScreen})(${JSON.stringify({ w: +doc.w, h: +doc.h, m: +doc.margin, g: +doc.gutter, b: +doc.ob, s: sizes })});\n<\/script>\n` : '';
-    return readable(`<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title) || 'Comic'}</title>\n<meta name="keywords" content="comics, webcomics, digital literature, electronic literature, creative coding">\n${LICENSES[doc.li] ? `<link rel="license" href="https://creativecommons.org/licenses/${doc.li}/4.0/">\n` : ''}<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  body { display: flow-root; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n${moves ? `  ${KEYFRAMES}\n  @media (prefers-reduced-motion: reduce) { svg g, svg text { animation: none !important; } }\n` : ''}</style>\n</head>\n<body>\n${drawn}\n<!-- Emoji Comics Builder settings (Load reads these back)\n${json}\n-->\n${fit}${enters ? `<scr` + `ipt>\n(${enterOnSight})();\n<\/script>\n` : ''}${drawn.includes(' data-tail="') ? `<scr` + `ipt>\nmatchMedia('(prefers-reduced-motion: reduce)').matches || (${followTails})(document.querySelector('svg'), ${tailOf});\n<\/script>\n` : ''}</body>\n</html>\n`, title, NAME_OF);
+    return readable(`<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title) || 'Comic'}</title>\n<meta name="keywords" content="comics, webcomics, digital literature, electronic literature, creative coding">\n${LICENSES[doc.li] ? `<link rel="license" href="https://creativecommons.org/licenses/${doc.li}/4.0/">\n` : ''}<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  body { display: flow-root; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n${moves ? `  ${KEYFRAMES}\n${menus ? menus.css + '  .menu { position: fixed; margin: 0; padding: 0; border: 0; appearance: none; -webkit-appearance: none; color: transparent; background: none; font: 16px sans-serif; cursor: pointer; } .menu option { color: #000; background: #fff; } .menu:focus-visible { outline: 3px solid #0af; outline-offset: 1px; }\n' : ''}  @media (prefers-reduced-motion: reduce) { svg g, svg text { animation: none !important; } }\n` : ''}</style>\n</head>\n<body>\n${drawn}\n<!-- Emoji Comics Builder settings (Load reads these back)\n${json}\n-->\n${fit}${enters ? `<scr` + `ipt>\n(${enterOnSight})();\n<\/script>\n` : ''}${drawn.includes(' data-tail="') ? `<scr` + `ipt>\nmatchMedia('(prefers-reduced-motion: reduce)').matches || (${followTails})(document.querySelector('svg'), ${tailOf});\n<\/script>\n` : ''}${menus ? `<scr` + `ipt>\n(${steer})(document.querySelector('svg'), ${JSON.stringify({ all: menus.all, menus: menus.menus }).replace(/</g, '\\u003c')});\n<\/script>\n` : ''}</body>\n</html>\n`, title, NAME_OF);
   }
   // the first letters of the first words and emoji names, in reading order
   function suggestedName() {
