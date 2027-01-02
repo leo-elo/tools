@@ -347,7 +347,7 @@
   // (a split's own gutter widths, g, are optional: without them its gutters have the page's width)
   const ABSENT = { page: { spare: [], flow: false, ob: 0, oc: '#000000', cr: '', li: '' }, panel: { off: '', grid: false, snap: true, gn: 8 }, emoji: { mo: '', ms: 100, ma: 100, tr: '', td: 0, ts: 4, wait: 0 },
     speech: { fo: 0, fit: false, bw: 0, bh: 0, align: 'center', u: false, st: false, cs: '', sp: 0, lh: 1.22 }, thought: { fo: 0, fit: false, bw: 0, bh: 0, align: 'center', u: false, st: false, cs: '', sp: 0, lh: 1.22 },
-    caption: { fit: false, bw: 0, bh: 0, u: false, st: false, cs: '', sp: 0, lh: 1.22 }, lettering: { u: false, st: false, cs: '', lh: 1.05 }, controls: {} };
+    caption: { fit: false, bw: 0, bh: 0, u: false, st: false, cs: '', sp: 0, lh: 1.22 }, lettering: { u: false, st: false, cs: '', lh: 1.05 }, controls: { di: false, rs: false } };
   // every panel of a comic, including those waiting for a layout with room
   const panelsOf = d => { const out = [], walk = n => n.k ? n.k.forEach(walk) : out.push(n.p); walk(d.tree); return out.concat((d.spare || []).map(o => o.p)); };
   function upgrade(d) {
@@ -1037,19 +1037,20 @@
     if (goes || held) { const j = goes ? journeyOf(it, l, it.tr, it.mo, wait) : { css: '' }; svg = `${j.css && `<style>${j.css}</style>`}<g${held ? ' data-j="1"' : ''}${goes ? ` data-tr="${it.tr}" style="${j.style}"` : ''}>${svg}</g>`; }
     return svg;
   }
-  // ---- Controls in the comic (k: 'controls'): menus with which readers change the motion (mo) and the journey (tr) of an emoji of its panel (fo: its id; 0: all of them) ----
+  // ---- Controls in the comic (k: 'controls'): menus with which readers change the motion (mo) and the journey (tr) of an emoji of its panel (fo: its id; 0: all of them); di: a 🎲 that changes both at random; rs: the motion is random when the comic loads ----
   const MENUS = [['mo', 'Motion', MOTIONS], ['tr', 'Journey', JOURNEYS]];
   function steeredBy(c, l) { const all = l.p.items.filter(o => o.k === 'emoji'), one = all.filter(o => o.id === c.fo); return one.length ? one : all; }
-  const steered = (it, l, k) => l.p.items.some(c => c.k === 'controls' && c[k] && c.op > 0 && steeredBy(c, l).includes(it));
+  const steered = (it, l, k) => l.p.items.some(c => c.k === 'controls' && (c[k] || c.di || k === 'mo' && c.rs) && c.op > 0 && steeredBy(c, l).includes(it));
   function drawControls(it) {
     const f = find(it.id), all = f ? steeredBy(it, f.l) : [], s = it.s, pad = s * 0.6, h = s * 1.7, gap = s * 0.45, menus = MENUS.filter(([k]) => it[k]);
     setFont(it); const wide = t => mctx.measureText(t).width, names = m => ['None', ...Object.values(m).map(v => v[0])];
-    const label = Math.max(0, ...menus.map(m => wide(m[1]))), menu = Math.max(0, ...menus.flatMap(m => names(m[2])).map(wide)) + s * 2, w = 2 * pad + label + s * 0.6 + menu, H = 2 * pad + menus.length * (h + gap) - gap, left = w / 2 - pad - menu;
+    const label = Math.max(0, ...menus.map(m => wide(m[1]))), menu = Math.max(0, ...menus.flatMap(m => names(m[2])).map(wide)) + s * 2;
+    const rows = menus.length * (h + gap) - gap, wideAll = menus.length ? label + s * 0.6 + menu : 0, D = !it.di ? 0 : menus.length === 1 ? h : s * 2.4, w = 2 * pad + wideAll + (D && wideAll && gap) + D, H = 2 * pad + Math.max(rows, D), right = -w / 2 + pad + wideAll, left = right - menu, ids = all.map(o => o.id).join(' ');
     const look = `font-family="${fontOf(it)}" font-size="${s}"${it.b ? ' font-weight="bold"' : ''}${it.i ? ' font-style="italic"' : ''} fill="${it.col}"`, line = `stroke="${it.line}" fill="${it.fill}"`;
     return { w: w + it.lw, h: H + it.lw, svg: `<rect x="${r1(-w / 2)}" y="${r1(-H / 2)}" width="${r1(w)}" height="${r1(H)}" rx="${r1(s * 0.4)}" ${line} stroke-width="${it.lw}"/>` + menus.map(([k, name, m], n) => {
-      const y = -H / 2 + pad + n * (h + gap), mid = r1(y + h / 2 + s * 0.35), now = all[0] && Object.hasOwn(m, all[0][k]) ? m[all[0][k]][0] : 'None', x = w / 2 - pad - s * 0.75;
-      return `<text x="${r1(-w / 2 + pad)}" y="${mid}" ${look}>${name}</text><g data-ctl="${k}" data-for="${all.map(o => o.id).join(' ')}"><rect x="${r1(left)}" y="${r1(y)}" width="${r1(menu)}" height="${r1(h)}" rx="${r1(s * 0.3)}" ${line} stroke-width="${r1(Math.max(1, it.lw * 0.7))}"/><text x="${r1(left + s * 0.5)}" y="${mid}" ${look}>${now}</text><path d="M${r1(x - s * 0.3)} ${r1(y + h / 2 - s * 0.15)}l${r1(s * 0.3)} ${r1(s * 0.35)}l${r1(s * 0.3)} ${r1(-s * 0.35)}" fill="none" stroke="${it.col}" stroke-width="${r1(s * 0.13)}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-    }).join('') };
+      const y = -rows / 2 + n * (h + gap), mid = r1(y + h / 2 + s * 0.35), now = all[0] && Object.hasOwn(m, all[0][k]) ? m[all[0][k]][0] : 'None', x = right - s * 0.75;
+      return `<text x="${r1(-w / 2 + pad)}" y="${mid}" ${look}>${name}</text><g data-ctl="${k}" data-for="${ids}"><rect x="${r1(left)}" y="${r1(y)}" width="${r1(menu)}" height="${r1(h)}" rx="${r1(s * 0.3)}" ${line} stroke-width="${r1(Math.max(1, it.lw * 0.7))}"/><text x="${r1(left + s * 0.5)}" y="${mid}" ${look}>${now}</text><path d="M${r1(x - s * 0.3)} ${r1(y + h / 2 - s * 0.15)}l${r1(s * 0.3)} ${r1(s * 0.35)}l${r1(s * 0.3)} ${r1(-s * 0.35)}" fill="none" stroke="${it.col}" stroke-width="${r1(s * 0.13)}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    }).join('') + (D ? `<g data-ctl="dice" data-for="${ids}"><rect x="${r1(w / 2 - pad - D)}" y="${r1(-D / 2)}" width="${r1(D)}" height="${r1(D)}" rx="${r1(s * 0.3)}" ${line} stroke-width="${r1(Math.max(1, it.lw * 0.7))}"/><text font-family="${EMOJI_FONT}" font-size="${r1(D * 0.66)}" text-anchor="middle" x="${r1(w / 2 - pad - D / 2)}" y="${r1(D * 0.23)}">🎲</text></g>` : '') };
   }
   // what a saved comic needs for them: for each emoji, the style of every motion and of every journey (which depends on the motions that take more room)
   function steering() {
@@ -1061,27 +1062,37 @@
       if (mo) for (const k in MOTIONS) o.mo[k] = motionOf(it, k, 0);
       for (const k of tr ? Object.keys(JOURNEYS) : o.now.tr ? [o.now.tr] : []) for (const m of mo ? ['', 'emBounce', 'emFloat', 'emPulse'] : [o.now.mo]) { const j = journeyOf(it, l, k, m, 0, '_' + m); css += j.css && `  ${j.css}\n`; (o.tr[k] ||= {})[m] = j.style; }
     }
-    return { all, css, menus: Object.fromEntries(MENUS.map(([k, name, m]) => [k, [name, [['', 'None'], ...Object.entries(m).map(([v, [n]]) => [v, n])]]])) };
+    const starts = LAY.leaves.flatMap(l => l.p.items.filter(c => c.k === 'controls' && c.rs && c.op > 0).map(c => steeredBy(c, l).map(o => o.id)));
+    return { all, css, starts, menus: Object.fromEntries(MENUS.map(([k, name, m]) => [k, [name, [['', 'None'], ...Object.entries(m).map(([v, [n]]) => [v, n])]]])) };
   }
   // goes into saved comics: a real menu, see-through, over each one drawn, so that it works with a finger, the keyboard and screen readers
-  function steer(svg, { all, menus }) {
+  function steer(svg, { all, menus, starts }) {
     const room = document.createElement('section'); room.setAttribute('aria-label', 'Controls'); document.body.append(room);
+    const told = document.createElement('p'); told.setAttribute('role', 'status'); told.style.cssText = 'position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)'; room.append(told);
+    const other = (k, now) => { const o = menus[k][1].filter(q => q[0] && q[0] !== now); return o[Math.floor(Math.random() * o.length)][0]; };   // never none, nor the one it has
     const list = [...svg.querySelectorAll('[data-ctl]')].map(g => {
-      const k = g.dataset.ctl, ids = g.dataset.for.split(' ').filter(id => all[id]), [name, options] = menus[k], s = document.createElement('select');
+      const k = g.dataset.ctl, ids = g.dataset.for.split(' ').filter(id => all[id]), dice = k === 'dice', [name, options] = dice ? ['Random motion and journey', []] : menus[k], s = document.createElement(dice ? 'button' : 'select');
       s.setAttribute('aria-label', `${name} of ${ids.length > 1 ? 'the emoji in this panel' : ids.length ? all[ids[0]].name : 'the emoji'}`); s.className = 'menu';
       for (const [v, n] of options) s.add(new Option(n, v));
-      s.onchange = () => { for (const id of ids) { all[id].now[k] = s.value; move(id); } show(); };
+      if (dice) s.onclick = () => {
+        if (!ids.length) return;
+        const now = { mo: other('mo', all[ids[0]].now.mo), tr: other('tr', all[ids[0]].now.tr) };
+        for (const id of ids) { Object.assign(all[id].now, now); move(id); }
+        show(); told.textContent = ['mo', 'tr'].map(m => `${menus[m][0]}: ${menus[m][1].find(q => q[0] === now[m])[1]}`).join('. ');
+      };
+      else s.onchange = () => { for (const id of ids) { all[id].now[k] = s.value; move(id); } show(); };
       for (const t of ['click', 'keydown', 'touchstart', 'touchmove', 'touchend']) s.addEventListener(t, e => e.stopPropagation(), { passive: true });   // the page around the comic uses them too
       room.append(s);
       return { g, k, ids, s, box: g.querySelector('rect'), text: g.querySelector('text'), was: '' };
     });
-    const put = (g, style) => { if (g && g.was !== style) { g.was = style; g.style.cssText = style.replace(/animation:([^;]*)$/, 'animation:$1 !important'); } };   // chosen by the reader, so it also moves where less motion is preferred
+    let chosen = false;
+    const put = (g, style) => { if (g && g.was !== style + chosen) { g.was = style + chosen; g.style.cssText = chosen ? style.replace(/animation:([^;]*)$/, 'animation:$1 !important') : style; } };   // chosen by the reader, so it also moves where less motion is preferred
     const move = id => {
       const { now, mo, tr } = all[id], g = svg.querySelector(`g[data-i="${id}"]`), way = tr[now.tr];
       if (Object.keys(mo).length) put(g.querySelector('[data-m]'), mo[now.mo] || '');
       put(g.querySelector('[data-j]'), way ? way[now.mo] || way[''] || Object.values(way)[0] : '');
     };
-    const show = () => { for (const o of list) { const v = o.ids.length ? all[o.ids[0]].now[o.k] : ''; o.s.value = v; o.text.textContent = menus[o.k][1].find(q => q[0] === v)[1]; } };
+    const show = () => { for (const o of list) { if (o.k === 'dice') continue; const v = o.ids.length ? all[o.ids[0]].now[o.k] : ''; o.s.value = v; o.text.textContent = menus[o.k][1].find(q => q[0] === v)[1]; } };
     const place = () => {
       const b = svg.getBoundingClientRect();
       for (const o of list) {
@@ -1090,7 +1101,8 @@
       }
       requestAnimationFrame(place);
     };
-    show(); place();
+    for (const ids of starts) { const mo = other('mo', ''); for (const id of ids) if (all[id]) { all[id].now.mo = mo; move(id); } }
+    chosen = true; show(); place();
   }
   // goes into saved comics: an emoji that comes in waits until its panel is on the screen
   function enterOnSight() {
@@ -1387,7 +1399,7 @@ caption {
   function defaults(k, l) {
     const m = Math.min(l.fr.w, l.fr.h), s = (k !== 'lettering' && lookOf(k).s) || (k === 'emoji' ? 120 : 24);
     if (k === 'emoji') return { s, flip: false, mo: '', ms: 100, ma: 100, tr: '', td: 0, ts: 4, wait: 0 };
-    if (k === 'controls') { const t = look.text; return { s: t.s || 24, fo: 0, mo: true, tr: true, font: t.font === undefined ? 'Comic Sans MS' : t.font, b: !!t.b, i: !!t.i, col: t.col || '#000000', fill: '#ffffff', line: '#000000', lw: 3 }; }
+    if (k === 'controls') { const t = look.text; return { s: t.s || 24, fo: 0, mo: true, tr: true, di: false, rs: true, font: t.font === undefined ? 'Comic Sans MS' : t.font, b: !!t.b, i: !!t.i, col: t.col || '#000000', fill: '#ffffff', line: '#000000', lw: 3 }; }
     if (k === 'lettering') return { s: r1(m * 0.26), font: 'Impact', b: false, i: false, c1: '#ffee00', c2: '#ff5a00', line: '#000000', lw: 5, depth: 10, dcol: '#000000', arr: 'arch', bend: 30, sp: 2, u: false, st: false, cs: '', lh: 1.05, back: 'burst', bfill: '#e3001b', bline: '#000000' };
     const t = { s, fit: true, bw: 0, bh: 0, w: r1(Math.min(l.fr.w * 0.6, s * 14)), font: 'Comic Sans MS', b: true, i: false, u: false, st: false, cs: '', align: 'center', sp: 0, lh: 1.22, col: '#000000', fill: '#ffffff', line: '#000000', lw: 3 };
     if (k === 'caption') return { ...t, w: r1(l.fr.w * 0.7), fill: '#fff3b0', shape: 'box', align: 'left', ...lookOf(k) };
@@ -2008,14 +2020,15 @@ caption {
       num(g, 'Amount', ...val('bend'), { step: 10, min: -200, max: 200, title: 'How strongly the letters bend, grow or scatter (negative: the other way)' });
     }
     if (it.k === 'controls') {
-      const s = el('select', { title: 'The emoji whose motion and journey readers can change' }), which = row(g, 'For', s), menu = (k, other, name) => toggle(name, `Let readers choose the ${name.toLowerCase()}`, () => cur()[k], v => { cur()[k] = v; if (!v) cur()[other] = true; }); let had = null;
+      const s = el('select', { title: 'The emoji whose motion and journey readers can change' }), which = row(g, 'For', s), menu = (k, other, name, title) => toggle(name, title || `Let readers choose the ${name.toLowerCase()}`, () => cur()[k], v => { const c = cur(); c[k] = v; if (!c.mo && !c.tr && !c.di) c[other] = true; }); let had = null;
       s.onchange = () => { cur().fo = +s.value; edit(); };
       ctl.push(() => {
         const f = find(cur().id), all = f ? f.l.p.items.filter(o => o.k === 'emoji') : [], key = all.map(o => o.id + o.e).join();
         if (key !== had) { had = key; s.replaceChildren(new Option(all.length ? 'Every emoji in the panel' : 'No emoji in this panel yet', 0), ...all.map(o => new Option(o.e, o.id))); }
         s.value = all.some(o => o.id === cur().fo) ? cur().fo : 0;
       });
-      row(g, 'Menus', menu('mo', 'tr', 'Motion'), menu('tr', 'mo', 'Journey'));
+      row(g, 'Menus', menu('mo', 'tr', 'Motion'), menu('tr', 'mo', 'Journey'), menu('di', 'mo', '🎲', 'A button that changes the motion and the journey at random'));
+      row(g, 'At the start', toggle('Random motion', 'In the saved comic, the motion is a random one each time it loads', ...val('rs')));
     }
     let size;
     if (isBalloon(it)) {
@@ -2193,7 +2206,8 @@ caption {
     const panels = [...svg.matchAll(/data-p="(\d+)"/g)].map(q => all.get(+q[1])).filter(Boolean).map(p => {
       // from top to bottom, and from left to right
       const items = p.items.filter(i => at.has(i.id)).map(i => ({ i, x: at.get(i.id)[0], y: at.get(i.id)[1] })).sort((a, b) => a.y + a.x * 0.1 - b.y - b.x * 0.1), faces = items.filter(o => o.i.k === 'emoji'), name = e => names.get(e) || e;
-      const cast = faces.map(({ i }) => [name(i.e), ...[i.mo, i.tr].filter(k => moves[k]).map(k => moves[k])].join(', '));
+      const chance = i => p.items.some(c => c.k === 'controls' && c.rs && c.op > 0 && (c.fo === i.id || !faces.some(o => o.i.id === c.fo)));   // its motion is random
+      const cast = faces.map(({ i }) => [name(i.e), ...(chance(i) ? ['moving at random'] : []), ...[chance(i) ? '' : i.mo, i.tr].filter(k => moves[k]).map(k => moves[k])].join(', '));
       const lines = items.filter(o => o.i.k !== 'emoji' && (o.i.t || '').trim()).map(({ i, x, y }) => {
         const has = k => new RegExp(`\\[${k}\\][\\s\\S]*\\[/${k}\\]`, 'i').test(i.t), words = i.t.replace(/\[\/?(sh|[bisuf])\]/gi, '').replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
         const how = [has('f') && 'floating', has('sh') && 'shaking'].filter(Boolean).join(' and '), said = i.k === 'speech' || i.k === 'thought'; let who = null;
@@ -2225,7 +2239,7 @@ caption {
     const moves = LAY.leaves.some(l => l.p.items.some(animated)) || drawn.includes('animation:tx') || drawn.includes(' data-ctl="'), menus = drawn.includes(' data-ctl="') && steering(), enters = drawn.includes('data-tr="emEnter"');
     const json = JSON.stringify({ ...doc, wk: undefined }).replace(/--/g, '-\\u002d'), sizes = LAY.leaves.map(l => Math.min(36, ...l.p.items.filter(it => isBalloon(it) && it.t).map(it => +it.s)));
     const fit = doc.flow ? `<scr` + `ipt>\n(${fitToScreen})(${JSON.stringify({ w: +doc.w, h: +doc.h, m: +doc.margin, g: +doc.gutter, b: +doc.ob, s: sizes })});\n<\/script>\n` : '';
-    return readable(`<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title) || 'Comic'}</title>\n<meta name="keywords" content="comics, webcomics, digital literature, electronic literature, creative coding">\n${LICENSES[doc.li] ? `<link rel="license" href="https://creativecommons.org/licenses/${doc.li}/4.0/">\n` : ''}<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  body { display: flow-root; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n${moves ? `  ${KEYFRAMES}\n${menus ? menus.css + '  .menu { position: fixed; margin: 0; padding: 0; border: 0; appearance: none; -webkit-appearance: none; color: transparent; background: none; font: 16px sans-serif; cursor: pointer; } .menu option { color: #000; background: #fff; } .menu:focus-visible { outline: 3px solid #0af; outline-offset: 1px; }\n' : ''}  @media (prefers-reduced-motion: reduce) { svg g, svg text { animation: none !important; } }\n` : ''}</style>\n</head>\n<body>\n${drawn}\n<!-- Emoji Comics Builder settings (Load reads these back)\n${json}\n-->\n${fit}${enters ? `<scr` + `ipt>\n(${enterOnSight})();\n<\/script>\n` : ''}${drawn.includes(' data-tail="') ? `<scr` + `ipt>\nmatchMedia('(prefers-reduced-motion: reduce)').matches || (${followTails})(document.querySelector('svg'), ${tailOf});\n<\/script>\n` : ''}${menus ? `<scr` + `ipt>\n(${steer})(document.querySelector('svg'), ${JSON.stringify({ all: menus.all, menus: menus.menus }).replace(/</g, '\\u003c')});\n<\/script>\n` : ''}</body>\n</html>\n`, title, NAME_OF);
+    return readable(`<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title) || 'Comic'}</title>\n<meta name="keywords" content="comics, webcomics, digital literature, electronic literature, creative coding">\n${LICENSES[doc.li] ? `<link rel="license" href="https://creativecommons.org/licenses/${doc.li}/4.0/">\n` : ''}<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  body { display: flow-root; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n${moves ? `  ${KEYFRAMES}\n${menus ? menus.css + '  .menu { position: fixed; margin: 0; padding: 0; border: 0; appearance: none; -webkit-appearance: none; color: transparent; background: none; font: 16px sans-serif; cursor: pointer; } .menu option { color: #000; background: #fff; } .menu:focus-visible { outline: 3px solid #0af; outline-offset: 1px; }\n' : ''}  @media (prefers-reduced-motion: reduce) { svg g, svg text { animation: none !important; } }\n` : ''}</style>\n</head>\n<body>\n${drawn}\n<!-- Emoji Comics Builder settings (Load reads these back)\n${json}\n-->\n${fit}${enters ? `<scr` + `ipt>\n(${enterOnSight})();\n<\/script>\n` : ''}${drawn.includes(' data-tail="') ? `<scr` + `ipt>\nmatchMedia('(prefers-reduced-motion: reduce)').matches || (${followTails})(document.querySelector('svg'), ${tailOf});\n<\/script>\n` : ''}${menus ? `<scr` + `ipt>\n(${steer})(document.querySelector('svg'), ${JSON.stringify({ all: menus.all, menus: menus.menus, starts: menus.starts }).replace(/</g, '\\u003c')});\n<\/script>\n` : ''}</body>\n</html>\n`, title, NAME_OF);
   }
   // the first letters of the first words and emoji names, in reading order
   function suggestedName() {
