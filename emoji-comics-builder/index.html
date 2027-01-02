@@ -219,10 +219,6 @@
     <section class="panel" id="stagePanel" aria-label="Comic">
       <div id="stage"><svg id="page" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="application" aria-label="The comic" aria-describedby="pageKeys"></svg><p class="unseen" id="pageKeys">Enter and Shift+Enter go through the panels and what is in them. The arrow keys move what is selected, and with Alt, the tail of a balloon. Delete removes it. Escape selects its panel.</p></div>
       <div class="bar" id="pageTools" role="group" aria-label="Add and view">
-        <button data-add="speech" title="Add a speech balloon to the selected panel">💬 Speech</button>
-        <button data-add="thought" title="Add a thought balloon to the selected panel">💭 Thought</button>
-        <button data-add="caption" title="Add a caption to the selected panel">▭ Caption</button>
-        <button data-add="lettering" title="Add lettering to the selected panel">💥 Lettering</button>
         <button id="addControls" title="Add controls to the selected panel: in the saved comic, readers use them to change the motion and journey of its emoji" aria-label="Controls">🎛️</button>
         <button id="undo" title="Undo (⌘Z)" aria-label="Undo">↩︎</button><button id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">↪︎</button>
         <label class="tbtn" title="Show or hide the panel numbers (they are only for working: saved comics don't have them)"><input type="checkbox" id="showNums" aria-label="Panel numbers" checked>🔢</label>
@@ -1424,7 +1420,6 @@ caption {
     add('emoji', { e }, where);
   }
   function addText(k, p) { if (p) sel.p = p; const it = add(k); focusText(it.id); }
-  for (const b of document.querySelectorAll('[data-add]')) b.onclick = () => addText(b.dataset.add);
   $('addControls').onclick = () => add('controls');
   function removeItem(id) { const f = find(id); if (!f) return; commit(); f.l.p.items.splice(f.l.p.items.indexOf(f.it), 1); if (sel.i === id) sel.i = 0; render(); commit(); }
   function duplicate() { const f = sel.i && find(sel.i); if (!f) return; commit(); const it = { ...f.it, id: doc.n++, x: r4(f.it.x + 0.06), y: r4(f.it.y + 0.06) }; f.l.p.items.push(it); sel.i = it.id; if (it.fit) settle(it, f.l); else makeWay(it, f.l); render(); commit(); }
