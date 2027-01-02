@@ -72,4 +72,4 @@ No build step and no outside libraries; the only outside service is the W3C chec
 
 https://leo-elo.github.io/tools/emoji-comics-builder/
 
-A browser based tool for creating comics with emoji. One HTML file, with no outside libraries; the comics it saves are standalone HTML files too. *Emoji Comics Builder* © 2026 by [Leonardo Flores](https://leonardoflores.net/) is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), not the MIT License.
+A browser based tool for creating comics with emoji. One HTML file, with no outside libraries; the comics it saves are standalone HTML files too. *Emoji Comics Builder* © 2026 by [Leonardo Flores](https://leonardoflores.net/) is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not the MIT License.
