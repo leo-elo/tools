@@ -2197,5 +2197,14 @@ caption {
   openEmoji(true);
   addEventListener('resize', () => { render(); $('script').querySelectorAll('textarea').forEach(grow); if (!$('emojiPanel').classList.contains('closed')) { if ($('allEmoji').hidden) fillGrid(); fillFavs(); } });
 </script>
+<script>
+  // page counts without cookies (goatcounter.com), only on the public page; saved comics don't have this
+  if (location.hostname === 'leo-elo.github.io') {
+    const script = document.createElement('script');
+    window.goatcounter = { path: '/tools/emoji-comics-builder/', title: 'Emoji Comics Builder' };
+    script.dataset.goatcounter = 'https://emojicomics.goatcounter.com/count'; script.async = true; script.src = 'https://gc.zgo.at/count.js';
+    document.body.append(script);
+  }
+</script>
 </body>
 </html>
