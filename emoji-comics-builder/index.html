@@ -336,7 +336,7 @@
     7: d => { for (const p of panelsOf(d)) for (const it of p.items) if (it.t && /\[\/sh\]/i.test(it.t)) it.t = it.t.replace(/\[(?=\/?sh\])/gi, '[\u2060'); }   // the same for [sh]
   };
   // (a split's own gutter widths, g, are optional: without them its gutters have the page's width)
-  const ABSENT = { page: { spare: [], flow: false, ob: 0, oc: '#000000', cr: '' }, panel: { off: '', grid: false, snap: true, gn: 8 }, emoji: { mo: '', ms: 100, ma: 100, tr: '', td: 0, ts: 4, wait: 0 },
+  const ABSENT = { page: { spare: [], flow: false, ob: 0, oc: '#000000', cr: '', li: '' }, panel: { off: '', grid: false, snap: true, gn: 8 }, emoji: { mo: '', ms: 100, ma: 100, tr: '', td: 0, ts: 4, wait: 0 },
     speech: { fo: 0, fit: false, bw: 0, bh: 0, align: 'center', u: false, st: false, cs: '', sp: 0, lh: 1.22 }, thought: { fo: 0, fit: false, bw: 0, bh: 0, align: 'center', u: false, st: false, cs: '', sp: 0, lh: 1.22 },
     caption: { fit: false, bw: 0, bh: 0, u: false, st: false, cs: '', sp: 0, lh: 1.22 }, lettering: { u: false, st: false, cs: '', lh: 1.05 } };
   // every panel of a comic, including those waiting for a layout with room
@@ -382,7 +382,7 @@
     like ? { fill: like.fill, c1: like.c1, c2: like.c2, border: like.border, bc: like.bc, bw: like.bw, round: like.round, off: like.off } : {}, { items: [] });
   const plant = t => t ? { d: t.d, w: t.w.slice(), t: t.t.slice(), k: t.k.map(plant) } : { p: null };   // a fresh copy of a layout
   function newDoc() {
-    doc = { v: FORMAT, wk: newWork(), n: 1, shape: 'Instagram landscape', w: 1080, h: 566, gutter: 18, margin: 30, gc: '#000000', ob: 5, oc: '#000000', cr: notice(), flow: true, tree: plant(LAYOUTS[4][1]), spare: [] };
+    doc = { v: FORMAT, wk: newWork(), n: 1, shape: 'Instagram landscape', w: 1080, h: 566, gutter: 18, margin: 30, gc: '#000000', ob: 5, oc: '#000000', cr: notice(), li: '', flow: true, tree: plant(LAYOUTS[4][1]), spare: [] };
     for (const l of layout(doc).leaves) l.n.p = newPanel();
     sel = { p: 0, i: 0 };
   }
@@ -992,9 +992,11 @@
     if (playing && it.id !== moving && animated(it)) return `<g data-i="${it.id}" transform="translate(${r1(x)} ${r1(y)})"${it.op < 100 ? ` opacity="${it.op / 100}"` : ''}>${animate(it, l, it.rot ? `<g transform="rotate(${it.rot})">${d.svg}</g>` : d.svg)}</g>`;
     return `<g data-i="${it.id}" transform="translate(${r1(x)} ${r1(y)})${it.rot ? ` rotate(${it.rot})` : ''}"${it.op < 100 ? ` opacity="${it.op / 100}"` : ''}>${d.svg}</g>`;
   }
+  // the Creative Commons licenses a comic can have (li; '': none, all rights reserved)
+  const LICENSES = Object.fromEntries(['by', 'by-sa', 'by-nd', 'by-nc', 'by-nc-sa', 'by-nc-nd'].map(k => [k, `CC ${k.toUpperCase()} 4.0`]));
   // the copyright notice, in the gutter at the bottom right, lined up with the panels; it shrinks to fit there
   function credit() {
-    const t = (doc.cr || '').trim(), free = doc.margin - doc.ob - 2.5, s = r1(Math.min(24, free * 0.75));
+    const own = (doc.cr || '').trim(), t = own && own + (LICENSES[doc.li] ? ', ' + LICENSES[doc.li] : ''), free = doc.margin - doc.ob - 2.5, s = r1(Math.min(24, free * 0.75));
     if (!t || s < 5) return '';
     mctx.fillStyle = doc.gc; const c = mctx.fillStyle, dark = [1, 3, 5].reduce((a, i, n) => a + parseInt(c.slice(i, i + 2), 16) * [0.299, 0.587, 0.114][n], 0) < 128;
     mctx.font = `${s}px ${fontOf({ font: 'Comic Sans MS' })}`;
@@ -1705,6 +1707,7 @@ caption {
       credits.value = doc.cr; credits.focus(); credits.select();
     }));
   const creditRow = row(gPage, 'Notice', credits); creditRow.hidden = true;
+  choice(gPage, 'License', () => LICENSES[doc.li] ? doc.li : '', v => { doc.li = v; if (v && !doc.cr) doc.cr = notice(); }, [['', 'All rights reserved'], ...Object.entries(LICENSES)]).querySelector('select').title = 'A Creative Commons license for this comic: it is written after the copyright notice, and in the code of the saved comic';
   ctl.push(() => { if (credits !== document.activeElement) credits.value = doc.cr; });
 
   row(gLayout, '', toggle('Rearrange to fit', 'Saved comics and the fullscreen view set their panels in other rows to suit each screen, and so does the page here when it gets a very different shape', () => doc.flow, v => doc.flow = v));
@@ -2073,7 +2076,7 @@ caption {
       });
       return { cast, lines };
     });
-    return { cr: (d.cr || '').trim(), panels };
+    return { cr: (d.cr || '').trim(), li: /^by(-nc)?(-sa|-nd)?$/.test(d.li) ? d.li : '', panels };
   }
   // a saved comic with those words in it, out of sight, in place of the drawing for screen readers; and, when it moves, a button that stops it, which shows when the Tab key reaches it. Doing it again changes nothing
   function readable(html, title, names) {
@@ -2081,7 +2084,7 @@ caption {
     if (!w || from < 0 || to < 0) return html;
     const moves = html.slice(to, end).includes('animation:'), several = w.panels.length > 1;
     const say = ({ cast, lines }, n) => `<section>\n<h2>Panel ${n + 1}${several ? ` of ${w.panels.length}` : ''}</h2>\n${cast.length ? `<p>${esc(cap(cast.join('; ')))}.</p>\n` : ''}${lines.map(([how, t]) => `<p>${esc(how)}: ${esc(t)}</p>\n`).join('')}</section>\n`;
-    const text = `\n<main id="words">\n<h1>${esc(title || 'Comic')}</h1>\n${w.panels.map(say).join('')}${w.cr ? `<p>${esc(w.cr)}</p>\n` : ''}</main>\n`;
+    const text = `\n<main id="words">\n<h1>${esc(title || 'Comic')}</h1>\n${w.panels.map(say).join('')}${w.cr ? `<p>${esc(w.cr)}</p>\n` : ''}${w.li ? `<p>License: CC ${w.li.toUpperCase()} 4.0</p>\n` : ''}</main>\n`;
     const still = moves ? `<button id="still" aria-pressed="false">Stop the motion</button>\n<scr` + `ipt>\ndocument.getElementById('still').onclick = e => {\n  const b = e.currentTarget, stop = b.getAttribute('aria-pressed') !== 'true';\n  b.setAttribute('aria-pressed', stop);\n  document.getAnimations().forEach(a => { if (stop ? a.playState === 'running' : a.playState === 'paused' && a.effect.target.style.animationPlayState !== 'paused') a[stop ? 'pause' : 'play'](); });\n};\n<\/script>\n` : '';
     const css = `  #words { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }\n${moves ? `  #still { position: fixed; left: 8px; top: 8px; z-index: 1; padding: 8px 12px; font: bold 16px sans-serif; color: #000; background: #fff; border: 3px solid #000; outline: 3px solid #fff; }\n  #still:not(:focus) { opacity: 0; pointer-events: none; }\n  @media (prefers-reduced-motion: reduce) { #still { display: none; } }\n` : ''}`;
     const head = html.slice(0, from).replace(/  #words \{[^\n]*\n(?:  (?:#still|@media \(prefers-reduced-motion: reduce\) \{ #still)[^\n]*\n)*/, '').replace('</style>', () => css + '</style>');
@@ -2092,7 +2095,7 @@ caption {
     const moves = LAY.leaves.some(l => l.p.items.some(animated)) || drawn.includes('animation:tx'), enters = drawn.includes('data-tr="emEnter"');
     const json = JSON.stringify({ ...doc, wk: undefined }).replace(/--/g, '-\\u002d'), sizes = LAY.leaves.map(l => Math.min(36, ...l.p.items.filter(it => isBalloon(it) && it.t).map(it => +it.s)));
     const fit = doc.flow ? `<scr` + `ipt>\n(${fitToScreen})(${JSON.stringify({ w: +doc.w, h: +doc.h, m: +doc.margin, g: +doc.gutter, b: +doc.ob, s: sizes })});\n<\/script>\n` : '';
-    return readable(`<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title) || 'Comic'}</title>\n<meta name="keywords" content="comics, webcomics, digital literature, electronic literature, creative coding">\n<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  body { display: flow-root; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n${moves ? `  ${KEYFRAMES}\n  @media (prefers-reduced-motion: reduce) { svg g, svg text { animation: none !important; } }\n` : ''}</style>\n</head>\n<body>\n${drawn}\n<!-- Emoji Comics Builder settings (Load reads these back)\n${json}\n-->\n${fit}${enters ? `<scr` + `ipt>\n(${enterOnSight})();\n<\/script>\n` : ''}${drawn.includes(' data-tail="') ? `<scr` + `ipt>\nmatchMedia('(prefers-reduced-motion: reduce)').matches || (${followTails})(document.querySelector('svg'), ${tailOf});\n<\/script>\n` : ''}</body>\n</html>\n`, title, NAME_OF);
+    return readable(`<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>${esc(title) || 'Comic'}</title>\n<meta name="keywords" content="comics, webcomics, digital literature, electronic literature, creative coding">\n${LICENSES[doc.li] ? `<link rel="license" href="https://creativecommons.org/licenses/${doc.li}/4.0/">\n` : ''}<style>\n  html, body { margin: 0; height: 100%; background: ${doc.gc}; }\n  body { display: flow-root; }\n  svg { display: block; width: 100%; height: 100vh; height: 100dvh; }\n${moves ? `  ${KEYFRAMES}\n  @media (prefers-reduced-motion: reduce) { svg g, svg text { animation: none !important; } }\n` : ''}</style>\n</head>\n<body>\n${drawn}\n<!-- Emoji Comics Builder settings (Load reads these back)\n${json}\n-->\n${fit}${enters ? `<scr` + `ipt>\n(${enterOnSight})();\n<\/script>\n` : ''}${drawn.includes(' data-tail="') ? `<scr` + `ipt>\nmatchMedia('(prefers-reduced-motion: reduce)').matches || (${followTails})(document.querySelector('svg'), ${tailOf});\n<\/script>\n` : ''}</body>\n</html>\n`, title, NAME_OF);
   }
   // the first letters of the first words and emoji names, in reading order
   function suggestedName() {
