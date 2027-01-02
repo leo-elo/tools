@@ -1069,6 +1069,7 @@
     const list = [...svg.querySelectorAll('[data-ctl]')].map(g => {
       const k = g.dataset.ctl, ids = g.dataset.for.split(' ').filter(id => all[id]), dice = k === 'dice', [name, options] = dice ? ['Random motion and journey', []] : menus[k], s = document.createElement(dice ? 'button' : 'select');
       s.setAttribute('aria-label', `${name} of ${ids.length > 1 ? 'the emoji in this panel' : ids.length ? all[ids[0]].name : 'the emoji'}`); s.className = 'menu';
+      if (!dice) s.add(new Option('🎲 Random', 'random'));
       for (const [v, n] of options) s.add(new Option(n, v));
       if (dice) s.onclick = () => {
         if (!ids.length) return;
@@ -1076,7 +1077,11 @@
         for (const id of ids) { Object.assign(all[id].now, now); move(id); }
         show(); told.textContent = ['mo', 'tr'].map(m => `${menus[m][0]}: ${menus[m][1].find(q => q[0] === now[m])[1]}`).join('. ');
       };
-      else s.onchange = () => { for (const id of ids) { all[id].now[k] = s.value; move(id); } show(); };
+      else s.onchange = () => {   // 🎲 Random: another one each time; the menu then shows which
+        const chance = s.value === 'random', v = chance ? other(k, ids.length ? all[ids[0]].now[k] : '') : s.value;
+        for (const id of ids) { all[id].now[k] = v; move(id); }
+        show(); if (chance && ids.length) told.textContent = `${name}: ${options.find(q => q[0] === v)[1]}`;
+      };
       for (const t of ['click', 'keydown', 'touchstart', 'touchmove', 'touchend']) s.addEventListener(t, e => e.stopPropagation(), { passive: true });   // the page around the comic uses them too
       room.append(s);
       return { g, k, ids, s, box: g.querySelector('rect'), text: g.querySelector('text'), was: '' };
